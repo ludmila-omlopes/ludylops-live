@@ -28,10 +28,10 @@ public class CPHInline
         string eventId = string.Format("subscription-{0}-{1}", viewerExternalId, timestamp);
         string body = BuildBody(eventId, viewerExternalId, youtubeDisplayName, youtubeHandle, occurredAt, broadcastId);
 
-        return PostSigned(appBaseUrl, sharedSecret, timestamp, body);
+        return PostSigned(appBaseUrl, credentialId, sharedSecret, timestamp, body);
     }
 
-    private bool PostSigned(string appBaseUrl, string sharedSecret, string timestamp, string body)
+    private bool PostSigned(string appBaseUrl, string credentialId, string sharedSecret, string timestamp, string body)
     {
         using (var request = new HttpRequestMessage(HttpMethod.Post, string.Format("{0}/api/internal/streamerbot/events", appBaseUrl.TrimEnd('/'))))
         {
