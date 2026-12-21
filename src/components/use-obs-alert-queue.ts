@@ -9,19 +9,21 @@ type QueuedAlert = { id: string; receivedAt: string };
  * Polls an OBS alert feed and plays alerts one at a time.
  * The cursor and pending queue survive a reload of the same browser source; the alert on screen does not replay.
  */
-export function useObsAlertQueue<Alert extends QueuedAlert>({ creatorSlug, endpoint, storageKey, duration, enabled, isAlert, merge }: {
+export function useObsAlertQueue<Alert extends QueuedAlert>({ creatorSlug, endpoint, storageKey, duration, durationFor, enabled, isAlert, merge }: {
   creatorSlug: string;
   endpoint: string;
   storageKey: string;
   duration: number;
+  /** Overrides `duration` for each alert, such as extra reading time for a long message. */
+  durationFor?: (alert: Alert) => number;
   enabled: boolean;
   isAlert: (value: unknown) => value is Alert;
   /** Returns the combined alert when `incoming` continues `current`, or null to queue it separately. */
   merge?: (current: Alert, incoming: Alert) => Alert | null;
 }): Alert | null {
   const [active, setActive] = useState<{ creator: string; alert: Alert } | null>(null);
-  const callbacks = useRef({ isAlert, merge });
-  useEffect(() => { callbacks.current = { isAlert, merge }; });
+  const callbacks = useRef({ isAlert, merge, durationFor });
+  useEffect(() => { callbacks.current = { isAlert, merge, durationFor }; });
 
   useEffect(() => {
     if (!enabled) return;
@@ -53,7 +55,7 @@ export function useObsAlertQueue<Alert extends QueuedAlert>({ creatorSlug, endpo
         current = null;
         setActive(null);
         showNext();
-      }, duration);
+      }, callbacks.current.durationFor?.(alert) ?? duration);
     }
     function showNext() {
       if (stopped || current) return;

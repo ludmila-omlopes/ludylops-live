@@ -116,6 +116,16 @@ export const streamerbotScriptDefinitions: StreamerbotScriptDefinition[] = [
     sortOrder: 16,
   },
   {
+    id: "youtube-super-chat",
+    filename: "youtube-super-chat.cs",
+    title: "Super Chats no OBS",
+    description: "Mostra a mensagem do Super Chat com o nome de quem enviou, o valor e a cor do nível.",
+    category: "live",
+    trigger: "YouTube > Chat > Super Chat",
+    setupInstructions: "Crie uma action dedicada com o trigger Super Chat e uma sub-action Execute C# Code com este arquivo. Use a credencial exclusiva do streamer. Adicione /obs/superchats como fonte Navegador no OBS (1920 × 1080); para outra comunidade, acrescente ?creator=slug-do-canal. O trigger fornece messageId, message, amount e tier. Confira docs/youtube-super-chats.md.",
+    sortOrder: 15,
+  },
+  {
     id: "youtube-super-sticker",
     filename: "youtube-super-sticker.cs",
     title: "Super Stickers no OBS",

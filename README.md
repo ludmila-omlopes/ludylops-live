@@ -17,6 +17,7 @@ Painel de operação e participação da live da Ludylops no YouTube. Ele conect
 - Contadores operados por comando de chat.
 - Painel admin para live status, bridge, ranking, fila, catálogo, apostas, sugestões, recomendações, preços e vínculos de viewers.
 - Overlay de OBS para quotes em `/obs/quotes`.
+- Overlays de OBS para Super Chats, Super Stickers e presentes com joias em `/obs/superchats`, `/obs/stickers` e `/obs/gifts`.
 - Modo demo em memória quando `DATABASE_URL` não está configurada.
 
 ## Como o fluxo funciona
@@ -85,6 +86,7 @@ Scripts prontos para colar em `Core > C# > Execute C# Code` ficam em `streamerbo
 - `get-quote-from-chat.cs`
 - `show-quote-on-obs.cs`
 - `list-commands-from-chat.cs`
+- `youtube-super-chat.cs`
 
 Variáveis globais normalmente usadas no Streamer.bot:
 
