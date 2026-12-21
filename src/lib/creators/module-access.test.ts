@@ -27,6 +27,13 @@ describe("server module authorization", () => {
     other.modules.find(entry => entry.moduleKey === "streamerbot")!.status = "disabled";
     expect(canUseModules(other, ["obs_overlays"], "obs.stickers")).toBe(false);
   });
+  it("scopes Super Chats exactly like Super Stickers", () => {
+    const other = tenant("another");
+    expect(canUseModules(other, ["obs_overlays"], "obs.superchats")).toBe(true);
+    expect(canUseModules(other, ["points"], "obs.superchats")).toBe(false);
+    other.modules.find(entry => entry.moduleKey === "streamerbot")!.status = "disabled";
+    expect(canUseModules(other, ["obs_overlays"], "obs.superchats")).toBe(false);
+  });
   it("scopes jewel gifts exactly like Super Stickers", () => {
     const other = tenant("another");
     expect(canUseModules(other, ["obs_overlays"], "obs.gifts")).toBe(true);

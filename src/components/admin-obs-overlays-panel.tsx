@@ -18,6 +18,16 @@ import type { ObsOverlayStyle } from "@/lib/obs-overlay-style";
 
 const overlays = [
   {
+    id: "superchats",
+    name: "Super Chats no OBS",
+    description: "Mostra a mensagem do Super Chat com nome, valor, cor do nível e som de alerta, um por vez.",
+    liveHref: "/obs/superchats",
+    demoHref: "/obs/superchats?demo=1",
+    minimalHref: "/obs/superchats?style=obscur",
+    minimalDemoHref: "/obs/superchats?demo=1&style=obscur",
+    apiHref: "/api/obs/superchats/current",
+  },
+  {
     id: "stickers",
     name: "Super Stickers no OBS",
     description: "Mostra o sticker original enviado pelo YouTube, com nome, valor e som de alerta, um por vez.",
