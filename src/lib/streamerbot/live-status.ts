@@ -366,7 +366,7 @@ export async function setStreamerbotLivestreamManualOverride(input: {
       });
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }
@@ -389,7 +389,7 @@ export async function clearStreamerbotLivestreamManualOverride() {
       .where(eq(streamerbotCounters.key, LIVESTREAM_OVERRIDE_COUNTER_KEY));
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }

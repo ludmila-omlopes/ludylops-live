@@ -15,7 +15,9 @@
     "smoke:auth": "tsx scripts/auth-smoke.ts",
     "pilot:check": "tsx scripts/creator-pilot.ts",
     "db:generate": "drizzle-kit generate",
-    "db:push": "drizzle-kit push",
+    "db:check": "tsx scripts/migrations.ts check",
+    "db:adopt": "tsx scripts/migrations.ts adopt",
+    "db:migrate": "tsx scripts/migrations.ts migrate",
     "db:baseline:check": "tsx scripts/creator-baseline.ts check",
     "db:baseline:ensure": "tsx scripts/creator-baseline.ts ensure",
     "db:ensure-youtube-handle": "tsx scripts/ensure-youtube-handle-column.ts",
@@ -52,6 +54,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

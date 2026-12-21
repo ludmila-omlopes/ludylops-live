@@ -166,6 +166,6 @@ describe("live status manual override", () => {
         isLive: true,
         updatedBy: "admin@example.com",
       }),
-    ).rejects.toThrow("Schema dos contadores ainda nao foi aplicado. Rode npm run db:push.");
+    ).rejects.toThrow("Schema dos contadores ainda nao foi aplicado. Rode npm run db:migrate -- --apply.");
   });
 });

@@ -197,7 +197,7 @@ export async function setActiveDeathCounterGame(input: {
       });
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }
@@ -218,7 +218,7 @@ export async function clearActiveDeathCounterGame() {
       .where(eq(streamerbotCounters.key, ACTIVE_DEATH_COUNTER_GAME_KEY));
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda nao foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }

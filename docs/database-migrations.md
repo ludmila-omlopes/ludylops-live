@@ -1,23 +1,45 @@
-# Banco: schema e preparação de dados
+# Banco: migrações e preparação de dados
 
-## Política e evidência
+## Política
 
-O caminho de aplicação é **schema-first**, com `npm run db:push`: o Drizzle Kit compara `src/lib/db/schema.ts` com o banco e aplica a diferença. `npm run db:generate` gera SQL e snapshots para revisão; **push não executa esses arquivos nem seus seeds**. Não usamos `db:migrate` nem inventamos entradas no histórico.
+Os arquivos `drizzle/*.sql`, na ordem de `drizzle/meta/_journal.json`, são a única forma de mudar a estrutura de um banco. `npm run db:push` deixou de existir: ele comparava o código com o banco sem deixar histórico, então ninguém sabia o que já tinha sido aplicado.
 
-Não reproduza nem edite `drizzle/0021_hard_riptide.sql`: seus upserts sobrescrevem slug, nome, estado, identidade visual e configurações. A preparação de dados agora é separada, versionada e verificável.
+| Comando | Escreve no banco? | O que faz |
+|---|---|---|
+| `npm run db:generate -- --name <nome>` | Não | Gera o SQL a partir da mudança em `src/lib/db/schema.ts` |
+| `npm run db:check` | Não | Compara o banco com as migrações e lista as pendentes |
+| `npm run db:adopt -- --apply` | Só o histórico | Registra as migrações até `0030_game_owned` como já aplicadas, se a estrutura for a esperada |
+| `npm run db:migrate -- --apply` | Sim | Aplica as pendentes em uma única transação |
 
-Referências oficiais: [Drizzle Kit push](https://orm.drizzle.team/docs/drizzle-kit-push) e [Drizzle Kit migrate](https://orm.drizzle.team/docs/drizzle-kit-migrate). Em 2026-09-15 o lockfile instala drizzle-kit **0.31.10** e drizzle-orm **0.45.2**. O help local (`node node_modules/drizzle-kit/bin.cjs push --help`) lista `--strict`, `--verbose` e `--force`, mas não `--explain`, presente na documentação online mais recente. Não use `push --explain` como inspeção. `--strict` pede confirmação e `--verbose` imprime SQL; nenhum torna push somente leitura. Não use `--force` para pular revisão de perda de dados.
+`db:check` retorna `0` somente com histórico registrado, nenhuma pendência e nenhuma diferença. `1` indica pendência, diferença ou erro; `2`, argumentos ou `DATABASE_URL` inválidos, sem conexão. Os três comandos nunca imprimem a URL nem erros brutos do banco.
 
-| Ambiente | Schema observado? | Dados v1 verificados? | Histórico completo de DDL reconciliado? |
-|---|---|---|---|
-| Demo, sem banco | Não se aplica | Não; defaults em memória não comprovam persistência | Não se aplica |
-| Testes locais desta entrega | Simulado por adaptador SQL transacional | Sim, pelo código real | Não se aplica |
-| PostgreSQL descartável | Desconhecido; não executado nesta entrega | Desconhecido | Desconhecido |
-| Compartilhado / produção | Desconhecido; não consultado nesta entrega | Desconhecido | Desconhecido |
+A comparação cobre colunas (tipo, tamanho, obrigatoriedade e padrão), índices e constraints do schema `public`. Não cobre dados, permissões, triggers, funções nem sequences. `unmanagedTables` lista tabelas que as migrações não conhecem; elas são informadas, mas não bloqueiam.
 
-A presença de `drizzle.__drizzle_migrations` (ou nome/schema configurado) não prova que todo DDL histórico foi aplicado: mudanças anteriores podem ter usado push ou SQL manual. Histórico desconhecido é um **STOP operacional para aplicação/adoção em produção**, até reconciliação pelo operador. Não impede desenvolver/testar ferramentas offline. Nenhum banco compartilhado foi alterado nesta entrega.
+### Mudar a estrutura
 
-## Comandos e ambiente
+1. Edite `src/lib/db/schema.ts` e execute `npm run db:generate -- --name <nome>`.
+2. Revise o SQL. O gerador erra em casos como troca de chave primária (veja a 0025). Corrija antes de aplicar em qualquer banco; depois de aplicado, um arquivo não muda mais.
+3. `npm test -- migrations` recria o banco do zero e falha se o SQL não produzir exatamente o que o código declara.
+4. Aplique antes do deploy que depende da mudança, depois de backup e aprovação: `db:check`, `db:migrate -- --apply`, `db:check`.
+
+Tudo roda em uma transação, então `CREATE INDEX CONCURRENTLY` não funciona aqui.
+
+### Adotar um banco que já existe
+
+Bancos criados com `db:push` não têm histórico. Neles, `db:migrate` se recusa a rodar (`history_missing`): reaplicar desde o início repetiria os seeds da `0021_hard_riptide.sql`, que sobrescrevem nome, identidade visual e configurações.
+
+1. Confirme o alvo e o backup/PITR.
+2. `npm run db:check`. `difference.missing` e `difference.unexpected` precisam estar vazios. Se não estiverem, pare e corrija a diferença com uma decisão explícita; não edite o histórico à mão.
+3. `npm run db:adopt -- --apply` refaz a comparação e grava apenas a tabela `drizzle.__drizzle_migrations`. Nenhuma tabela da aplicação muda.
+4. `npm run db:migrate -- --apply` aplica o que vier depois da 0030.
+
+A `0031_reconcile_history.sql` recria um índice e uma constraint que existiam no SQL antigo, mas não no código, e que o push pode ter removido. A falta desses dois não impede a adoção. A constraint recusa status de vídeo fora de `open`, `accepted`, `reacted` e `rejected`: confira antes se não há outro valor, senão a migração falha e desfaz tudo.
+
+O timestamp da 0017 no journal era anterior ao da 0016, e o migrador pula entradas fora de ordem. Ele foi corrigido; um teste impede que isso se repita. `0001_loose_miek.sql` e `0001_wealthy_brother_voodoo.sql` são rascunhos fora do journal e nunca são executados.
+
+**Estado da produção:** ainda não verificado com `db:check` nem adotado.
+
+## Dados de fundação: comandos e ambiente
 
 Execute na raiz do checkout escolhido, depois de `npm ci`:
 
@@ -59,20 +81,11 @@ Conflitos falham sem apropriação: slug padrão ocupado por outro criador, host
 
 `ready=true` comprova a fundação v1, **não certifica segurança de DDL, constraints, dados operacionais ou histórico de migrações**. `creatorExists=true` isoladamente não libera planos dependentes: exija saída 0 do check completo e revisão operacional.
 
-## Sequência de aplicação em produção
+### Banco vazio
 
-1. **Inventário, backup e revisão.** Confirme alvo, revisão de código e mecanismo anterior; inspecione tabelas/colunas/constraints/índices e histórico disponível com acesso somente leitura. Registre conhecido/desconhecido. Reconcilie diferenças, valide backup/PITR e restauração isolada. Revise o schema numa cópia descartável representativa. Se o histórico continuar desconhecido, pare antes de aplicar em produção.
-2. **Leitura:** `npm run db:baseline:check`. Se já pronto, dispense ensure. Schema ausente segue a preparação abaixo; conflitos exigem reconciliação, nunca contornar validação.
-3. **Preparação aprovada, se necessária:** depois de revisar alvo, faltantes e backup, execute `npm run db:baseline:ensure -- --apply` na janela aprovada.
-4. **Gate:** `npm run db:baseline:check` deve retornar 0. Salve relatório sem dados sensíveis junto da revisão. Planeje a etapa seguinte sem escritores concorrentes capazes de remover a fundação.
-5. **Schema aprovado separadamente:** revise artefatos de `npm run db:generate` e a diferença proposta pelo push, então execute `npm run db:push` após aprovação dessa alteração. Cancele diante de DDL destrutivo/inesperado. Nunca embuta seeds no SQL gerado.
-6. **Verificação:** repita check, confira constraints/índices, contagens e backfills específicos do plano e a operação da Ludylops. Check não substitui esses testes. Registre revisão, ambiente, aprovações, comandos e resultados.
+`npm run db:migrate -- --apply` cria a estrutura e os dados de fundação da 0021. Confirme com `npm run db:baseline:check`.
 
-### Banco vazio ou anterior à fundação
-
-Não aplique primeiro o schema dependente da #172 a um banco sem o criador padrão. Crie checkout isolado da revisão **pré-008 `f353ce2`**, instale seu lockfile, configure explicitamente o alvo vazio/descartável revisado e aplique esse schema com `npm run db:push` após revisão/aprovação. Na revisão antiga exporte `DATABASE_URL` no processo: ela precede o carregador introduzido aqui. Não reproduza SQL 0021.
-
-Depois, no checkout com estas ferramentas e o mesmo alvo, execute check, ensure aprovado e check novamente. Só então o checkout da #172 (ou outro dependente) pode gerar/revisar/aplicar seu schema pela sequência acima. Não use o schema mais recente para criar fundação se já exige backfill com foreign key. Produção também exige inventário reconciliado, backup quando houver dados e aprovação.
+Para um banco já em uso com registros de fundação faltando, execute `db:baseline:check`, revise os faltantes e o backup, e só então `db:baseline:ensure -- --apply` com aprovação.
 
 ## Recuperação
 
@@ -89,4 +102,4 @@ npm run typecheck
 npm run lint -- --ignore-pattern '.claude/**' --ignore-pattern '.worktrees/**'
 ```
 
-Os testes exercitam SQL parametrizado, transações/rollback, preservação, conflitos, gates, fechamento, CLI executável e ambiente em subprocessos. Não equivalem a PostgreSQL real: antes de implantar, repita o percurso em cópia descartável, verificando locks, constraints e resultados contra o servidor.
+`npm test -- migrations` usa um PostgreSQL embutido, em memória. O CI repete o percurso de adoção em PostgreSQL 17 real. Os testes do baseline exercitam SQL parametrizado, transações/rollback, preservação, conflitos, gates, fechamento, CLI executável e ambiente em subprocessos. Não equivalem a PostgreSQL real: antes de implantar, repita o percurso em cópia descartável, verificando locks, constraints e resultados contra o servidor.

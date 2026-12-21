@@ -516,6 +516,7 @@ export const gameSuggestions = pgTable("game_suggestions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   creatorIdIdx: index("game_suggestions_creator_id_idx").on(table.creatorId),
+  steamAppIdIdx: index("game_suggestions_steam_app_id_idx").on(table.steamAppId),
 }));
 
 export const gameSuggestionBoosts = pgTable(
@@ -602,6 +603,7 @@ export const videoSuggestions = pgTable("video_suggestions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => ({
   creatorIdIdx: index("video_suggestions_creator_id_idx").on(table.creatorId),
+  statusCheck: check("video_suggestions_status_check", sql`${table.status} IN ('open', 'accepted', 'reacted', 'rejected')`),
 }));
 
 export const videoSuggestionBoosts = pgTable(
