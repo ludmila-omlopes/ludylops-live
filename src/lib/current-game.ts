@@ -168,7 +168,7 @@ export async function setCurrentGame(input: CurrentGameInput & { updatedBy?: str
       });
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda não foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda não foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }
@@ -187,7 +187,7 @@ export async function clearCurrentGame() {
     await db.delete(streamerbotCounters).where(eq(streamerbotCounters.key, CURRENT_GAME_KEY));
   } catch (error) {
     if (isMissingCounterSchemaError(error)) {
-      throw new Error("Schema dos contadores ainda não foi aplicado. Rode npm run db:push.");
+      throw new Error("Schema dos contadores ainda não foi aplicado. Rode npm run db:migrate -- --apply.");
     }
     throw error;
   }

@@ -294,12 +294,16 @@ Verificar os dados de fundação, sem escrever no banco:
 npm run db:baseline:check
 ```
 
-O caminho de aplicação continua sendo `npm run db:push`, após inventário, backup,
-preparação dos dados e revisão da alteração. Push compara o schema e **não executa
-os seeds dos arquivos SQL gerados**. Registros faltantes são preparados separadamente
-com `npm run db:baseline:ensure -- --apply`, somente no alvo revisado e aprovado.
-Leia a sequência completa, incluindo banco vazio e limites do check, em
-[Banco: schema e preparação de dados](docs/database-migrations.md).
+Conferir o banco contra as migrações, sem escrever nele:
+
+```bash
+npm run db:check
+```
+
+As migrações pendentes são aplicadas com `npm run db:migrate -- --apply`, depois de
+backup e aprovação. Um banco antigo, criado sem histórico, passa antes por
+`npm run db:adopt -- --apply`. A sequência completa está em
+[Banco: migrações e preparação de dados](docs/database-migrations.md).
 
 Sem `DATABASE_URL`, o app usa dados em memória para desenvolvimento visual e testes simples.
 
@@ -312,6 +316,7 @@ npm run lint
 npm test
 npm run test:watch
 npm run db:generate
+npm run db:check
 npm run db:baseline:check
 npm run bridge:dev
 npm run smoke:auth
