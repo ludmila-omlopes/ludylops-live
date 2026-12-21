@@ -1,6 +1,7 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, ok } from "@/lib/api";
 import { isIgdbConfigured, searchIgdbGames } from "@/lib/igdb";
+import { reportError } from "@/lib/observability/report-error";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,8 @@ export async function GET(request: Request) {
 
   try {
     return ok(await searchIgdbGames(query));
-  } catch {
+  } catch (error) {
+    reportError("games/search", error);
     return fail("igdb_unavailable", 503);
   }
 }

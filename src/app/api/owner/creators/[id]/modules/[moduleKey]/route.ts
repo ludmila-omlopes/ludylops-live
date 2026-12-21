@@ -11,6 +11,7 @@ import {
   updatePlatformCreatorModuleStatus,
   ModuleTransitionError,
 } from "@/lib/creators/instances";
+import { reportError } from "@/lib/observability/report-error";
 
 const creatorModuleStatusSchema = z.object({
   status: z.string().refine(isCreatorModuleStatus),
@@ -50,6 +51,7 @@ export async function PATCH(
       );
     if (error instanceof z.ZodError || error instanceof SyntaxError)
       return fail("Dados inválidos.", 400);
+    reportError("owner/creators/[id]/modules/[moduleKey]", error);
     return fail("Não foi possível atualizar o módulo agora.", 503);
   }
 }

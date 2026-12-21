@@ -6,6 +6,7 @@ import { CreatorCatalogManager } from "@/components/creator-catalog";
 import { CreatorIntegrationOperations } from "@/components/creator-integration-operations";
 import { loadCommunitySection } from "@/lib/creators/community-workspace.server";
 import { listCreatorCatalog, listCreatorRedemptions } from "@/lib/creators/redemptions.server";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = { title: "Resgates da comunidade" };
 
@@ -15,7 +16,7 @@ export default async function CommunityRedemptionsPage({ params }: { params: Pro
   const data = await Promise.all([
     listCreatorCatalog(community.id, scope),
     listCreatorRedemptions(community.id, scope),
-  ]).catch(() => null);
+  ]).catch(reportAndUse("comunidades/[slug]/resgates", null));
 
   return (
     <>

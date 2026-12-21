@@ -9,6 +9,7 @@ import { loadCommunitySection } from "@/lib/creators/community-workspace.server"
 import { getOwnedCurrency } from "@/lib/creators/currency.server";
 import { canUseModules, modulesAreAvailable } from "@/lib/creators/module-access";
 import { getOwnedPageRewards } from "@/lib/creators/page-rewards.server";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = { title: "Economia da comunidade" };
 
@@ -17,11 +18,11 @@ export default async function CommunityEconomyPage({ params }: { params: Promise
   // Chat rewards need the Streamer.bot action; without it the community earns on its page only.
   const hasChat = modulesAreAvailable(tenant, ["streamerbot"]);
   const [chatRewards, pageRewards, currencyLabel] = await Promise.all([
-    hasChat ? getOwnedChatRewards(viewerId, community.id).catch(() => undefined) : undefined,
-    getOwnedPageRewards(viewerId, community.id).catch(() => undefined),
+    hasChat ? getOwnedChatRewards(viewerId, community.id).catch(reportAndUse("comunidades/[slug]/economia", undefined)) : undefined,
+    getOwnedPageRewards(viewerId, community.id).catch(reportAndUse("comunidades/[slug]/economia", undefined)),
     getOwnedCurrency(viewerId, community.id)
       .then((result) => result.currencyLabel)
-      .catch(() => null),
+      .catch(reportAndUse("comunidades/[slug]/economia", null)),
   ]);
   const canAdjustBalances = currencyLabel !== null && canUseModules(tenant, ["points"], "economy");
 

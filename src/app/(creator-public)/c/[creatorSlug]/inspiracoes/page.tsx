@@ -11,6 +11,7 @@ import { CommunityInspirationAccessError, listCommunityInspirations } from "@/li
 import { canUseModules } from "@/lib/creators/module-access";
 import { communitySectionPath } from "@/lib/creators/owner-dashboard";
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorInspirationsPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params;
@@ -27,7 +28,7 @@ export default async function CreatorInspirationsPage({ params }: { params: Prom
   const wallet = await readCommunityWallet(tenant, viewerId);
   let board: Awaited<ReturnType<typeof listCommunityInspirations>> | null = null;
   try { board = await listCommunityInspirations(tenant.creator.id, viewerId); }
-  catch (error) { if (error instanceof CommunityInspirationAccessError) notFound(); }
+  catch (error) { if (error instanceof CommunityInspirationAccessError) notFound(); reportInfrastructureError("c/[creatorSlug]/inspiracoes", error); }
   const path = `/c/${tenant.creator.slug}/inspiracoes`;
 
   return <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">

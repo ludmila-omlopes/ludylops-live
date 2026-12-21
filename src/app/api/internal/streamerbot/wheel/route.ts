@@ -4,6 +4,7 @@ import { ok } from "@/lib/api";
 import { wheelSpinRequestSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { triggerWheelSpin } from "@/lib/wheel";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export async function POST(request: Request) {
   const authentication = await authenticateStreamerbotRequest(request);
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Falha ao girar roleta.";
+    reportInfrastructureError("internal/streamerbot/wheel", error);
     console.error("[streamerbot/wheel] Failed to process payload.", error);
     return NextResponse.json(
       {

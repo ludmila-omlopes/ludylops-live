@@ -12,6 +12,7 @@ import type { SetupStep } from "@/lib/creators/setup";
 import { getOwnedCreatorSetup } from "@/lib/creators/setup.server";
 import { formatDuration } from "@/lib/duration";
 import { hasLiveModules } from "@/lib/creators/modules";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = {
   title: "Visão geral da comunidade",
@@ -56,11 +57,11 @@ export default async function CommunityOverviewPage({ params }: { params: Promis
   const slug = community.slug;
   const live = hasLiveModules(tenant.modules);
 
-  const setup = await getOwnedCreatorSetup(viewerId, community.id).catch(() => null);
+  const setup = await getOwnedCreatorSetup(viewerId, community.id).catch(reportAndUse("comunidades/[slug]", null));
   // Chat rewards only apply with the Streamer.bot action installed.
   const chatRewards =
     community.status === "active" && isCommunitySectionAvailable(tenant, "economia") && isCommunitySectionAvailable(tenant, "integracao")
-      ? await getOwnedChatRewards(viewerId, community.id).catch(() => null)
+      ? await getOwnedChatRewards(viewerId, community.id).catch(reportAndUse("comunidades/[slug]", null))
       : null;
   const progress = setup ? summarizeSetup(setup) : null;
   const percent = progress && progress.total > 0 ? Math.round((progress.configured / progress.total) * 100) : 0;

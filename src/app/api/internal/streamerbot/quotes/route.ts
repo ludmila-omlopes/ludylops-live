@@ -4,6 +4,7 @@ import { getPipetzPricing, runQuoteCommandFromChat } from "@/lib/db/repository";
 import { streamerbotQuoteCommandSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { streamerbotQuoteModuleIsEnabled } from "@/lib/streamerbot/credentials";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 function formatQuoteReply(input: { quoteNumber: number; body: string }) {
   return `Quote #${input.quoteNumber}: "${input.body}"`;
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Falha ao processar quote.";
     const context = readPayloadContext(raw);
-
+    reportInfrastructureError("internal/streamerbot/quotes", error);
     console.error("[streamerbot/quotes] Failed to process payload.", error);
     return NextResponse.json(
       {

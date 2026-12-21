@@ -4,6 +4,7 @@ import { ok } from "@/lib/api";
 import { runDeathCounterCommand } from "@/lib/db/repository";
 import { streamerbotDeathCounterCommandSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 function mapDeathCounterReply(message: string, requestedBy?: string) {
   const prefix = requestedBy ? `${requestedBy}, ` : "";
@@ -58,7 +59,7 @@ export async function POST(request: Request) {
           return undefined;
         }
       })() ?? undefined;
-
+    reportInfrastructureError("internal/streamerbot/deaths", error);
     console.error("[streamerbot/deaths] Failed to process payload.", error);
     return NextResponse.json(
       {

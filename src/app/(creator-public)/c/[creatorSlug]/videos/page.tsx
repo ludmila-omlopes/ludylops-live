@@ -11,6 +11,7 @@ import { canUseModules } from "@/lib/creators/module-access";
 import { communitySectionPath } from "@/lib/creators/owner-dashboard";
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
 import { CommunityVideoAccessError, listCommunityVideos } from "@/lib/creators/videos.server";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorVideosPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params;
@@ -27,7 +28,7 @@ export default async function CreatorVideosPage({ params }: { params: Promise<{ 
   const wallet = await readCommunityWallet(tenant, viewerId);
   let board: Awaited<ReturnType<typeof listCommunityVideos>> | null = null;
   try { board = await listCommunityVideos(tenant.creator.id, viewerId); }
-  catch (error) { if (error instanceof CommunityVideoAccessError) notFound(); }
+  catch (error) { if (error instanceof CommunityVideoAccessError) notFound(); reportInfrastructureError("c/[creatorSlug]/videos", error); }
   const path = `/c/${tenant.creator.slug}/videos`;
 
   return <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">

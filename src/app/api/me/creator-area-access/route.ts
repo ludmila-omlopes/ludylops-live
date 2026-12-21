@@ -1,5 +1,6 @@
 import { fail, isTrustedAppMutationRequest, ok, requireApiSession } from "@/lib/api";
 import { canCreateCreatorArea, getCreatorBetaRequest, submitCreatorBetaRequest } from "@/lib/creators/access";
+import { reportError } from "@/lib/observability/report-error";
 
 export async function GET() {
   const session = await requireApiSession();
@@ -8,7 +9,8 @@ export async function GET() {
     const email = session.user!.email!;
     const [canCreate, request] = await Promise.all([canCreateCreatorArea(email), getCreatorBetaRequest(email)]);
     return ok({ canCreate, request }, { headers: { "cache-control": "no-store" } });
-  } catch {
+  } catch (error) {
+    reportError("me/creator-area-access", error);
     return fail("Não foi possível consultar sua solicitação. Tente novamente.", 503);
   }
 }
@@ -20,7 +22,8 @@ export async function POST(request: Request) {
   try {
     // The authenticated identity is authoritative; submitted emails are never used.
     return ok(await submitCreatorBetaRequest(session.user!.email!));
-  } catch {
+  } catch (error) {
+    reportError("me/creator-area-access", error);
     return fail("Não foi possível enviar sua solicitação. Tente novamente.", 503);
   }
 }

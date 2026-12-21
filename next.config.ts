@@ -1,7 +1,10 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // "production" or "preview" on Vercel, empty elsewhere. Error reports stay off when empty.
+  env: { NEXT_PUBLIC_DEPLOY_ENV: process.env.VERCEL_ENV === "development" ? "" : process.env.VERCEL_ENV ?? "" },
   images: {
     remotePatterns: [
       {
@@ -20,4 +23,12 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Source maps make stack traces readable; they are only uploaded when the token exists.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+  silent: true,
+  telemetry: false,
+});

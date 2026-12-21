@@ -2,6 +2,7 @@ import { env } from "@/lib/env";
 import { fail, ok } from "@/lib/api";
 import { syncPsPlusDeluxeCatalog } from "@/lib/db/repository";
 import { timingSafeStringEqual } from "@/lib/secure-compare";
+import { reportError } from "@/lib/observability/report-error";
 
 function isAuthorized(request: Request) {
   const secret = env.PS_PLUS_SYNC_SECRET;
@@ -27,6 +28,7 @@ export async function POST(request: Request) {
     return ok(result);
   } catch (error) {
     console.error("[ps-plus/sync] Catalog sync failed.", error);
+    reportError("internal/ps-plus/sync", error);
     return fail("Falha ao sincronizar catálogo PS Plus.", 502);
   }
 }

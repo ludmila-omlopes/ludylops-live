@@ -4,6 +4,7 @@ import { ok } from "@/lib/api";
 import { runStreamerbotCounterCommand } from "@/lib/db/repository";
 import { streamerbotCounterCommandSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 function mapStreamerbotCounterReply(message: string, requestedBy?: string) {
   const prefix = requestedBy ? `${requestedBy}, ` : "";
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
           return undefined;
         }
       })() ?? undefined;
-
+    reportInfrastructureError("internal/streamerbot/counters", error);
     console.error("[streamerbot/counters] Failed to process payload.", error);
     return NextResponse.json(
       {

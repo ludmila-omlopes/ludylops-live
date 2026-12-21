@@ -5,6 +5,7 @@ import { placeBetFromChatCommand } from "@/lib/db/repository";
 import { streamerbotChatBetSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { formatPipetz } from "@/lib/utils";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 function mapChatBetReply(message: string, viewerName?: string) {
   const prefix = viewerName ? `${viewerName}, ` : "";
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
         }
       })();
     const viewerName = payloadSnapshot?.youtubeDisplayName ?? undefined;
-
+    reportInfrastructureError("internal/streamerbot/bets/place", error);
     console.error("[streamerbot/bets/place] Failed to process payload.", {
       error,
       viewerExternalId: payloadSnapshot?.viewerExternalId ?? null,

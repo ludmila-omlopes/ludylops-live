@@ -9,6 +9,7 @@ import { DEFAULT_CREATOR_ID } from "@/lib/creators/defaults";
 import { canUseModules } from "@/lib/creators/module-access";
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
 import { listCreatorRecommendations, RecommendationAccessError } from "@/lib/creators/recommendations.server";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorProductsPage({ params, searchParams }: {
   params: Promise<{ creatorSlug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -26,7 +27,7 @@ export default async function CreatorProductsPage({ params, searchParams }: {
   if (typeof query.cursor !== "undefined" && typeof query.cursor !== "string") notFound();
   let data: Awaited<ReturnType<typeof listCreatorRecommendations>> | null = null;
   try { data = await listCreatorRecommendations(tenant.creator.id, undefined, query.cursor); }
-  catch (e) { if (e instanceof RecommendationAccessError || (e instanceof Error && e.message === "invalid_cursor")) notFound(); }
+  catch (e) { if (e instanceof RecommendationAccessError || (e instanceof Error && e.message === "invalid_cursor")) notFound(); reportInfrastructureError("c/[creatorSlug]/produtinhos", e); }
   const session = await auth();
   const owner = Boolean(session?.user?.activeViewerId && session.user.activeViewerId === tenant.creator.ownerUserId);
   const path = `/c/${tenant.creator.slug}/produtinhos`;

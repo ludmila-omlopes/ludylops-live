@@ -11,6 +11,7 @@ import { canUseModules } from "@/lib/creators/module-access";
 import { listCreatorCatalog, listCreatorRedemptions } from "@/lib/creators/redemptions.server";
 import { publicCatalogItem } from "@/lib/creators/redemptions";
 import { readCreatorEconomy } from "@/lib/creators/economy";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorRedemptionsPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params, requestHeaders = await headers();
@@ -24,7 +25,7 @@ export default async function CreatorRedemptionsPage({ params }: { params: Promi
     const balance = viewerId ? await readCreatorEconomy({ creatorId: tenant.creator.id }, { kind: "viewer", viewerId }, viewerId) : null;
     const entries = viewerId ? await listCreatorRedemptions(tenant.creator.id, { kind: "viewer", viewerId }) : null;
     data = { catalog, balance, entries };
-  } catch { /* Missing migration or unavailable modules: render a clear unavailable state. */ }
+  } catch (error) { reportInfrastructureError("c/[creatorSlug]/resgates", error); /* Missing migration or unavailable modules: render a clear unavailable state. */ }
   const content = data ? (() => { const { catalog, balance, entries } = data; return <>
       {balance && <p className="text-xl font-bold">Seu saldo: {balance.balance.currentBalance.toLocaleString("pt-BR")} {catalog.currencyLabel}</p>}
       <CreatorCatalog items={catalog.items.filter((i) => i.isActive).map(publicCatalogItem)} slug={creatorSlug} currencyLabel={catalog.currencyLabel} signedIn={Boolean(viewerId)} />

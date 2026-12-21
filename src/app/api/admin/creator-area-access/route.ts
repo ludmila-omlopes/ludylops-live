@@ -7,6 +7,7 @@ import {
   parseCreatorAreaAccessText,
   updateCreatorAreaAccessSettings,
 } from "@/lib/creators/access";
+import { reportError } from "@/lib/observability/report-error";
 
 export async function GET() {
   const session = await requireAdminApiSession();
@@ -16,7 +17,8 @@ export async function GET() {
 
   try {
     return ok(await getCreatorAreaAccessSettings(), { headers: { "cache-control": "no-store" } });
-  } catch {
+  } catch (error) {
+    reportError("admin/creator-area-access", error);
     return fail("Falha ao consultar os emails. Tente novamente.", 503);
   }
 }
@@ -61,6 +63,7 @@ export async function PATCH(request: Request) {
     }
 
     if (error instanceof CreatorBetaConflictError) return fail(error.message, 409);
+    reportError("admin/creator-area-access", error);
     return fail("Falha ao salvar lista. Tente novamente.", 503);
   }
 }

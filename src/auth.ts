@@ -6,6 +6,7 @@ import GoogleProvider from "next-auth/providers/google";
 import { GOOGLE_AUTHORIZATION_PARAMS, GOOGLE_SECURE_OAUTH_CHECKS } from "@/lib/auth/google";
 import { ensureViewerFromSession, getGoogleAccountByIdentity, getSessionViewerState } from "@/lib/db/repository";
 import { authSecret, env, isDemoAuthEnabled } from "@/lib/env";
+import { reportAuthError } from "@/lib/observability/report-auth-error";
 import type { GoogleAccountRecord } from "@/lib/types";
 
 const providers = [];
@@ -87,6 +88,7 @@ function clearGoogleSessionToken(token: Record<string, unknown>, protectionStatu
 export const authOptions = {
   secret: authSecret,
   providers,
+  logger: { error: reportAuthError },
   session: {
     strategy: "jwt",
   },

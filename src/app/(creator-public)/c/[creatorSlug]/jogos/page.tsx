@@ -11,6 +11,7 @@ import { CommunityGameAccessError, listCommunityGames } from "@/lib/creators/gam
 import { canUseModules } from "@/lib/creators/module-access";
 import { communitySectionPath } from "@/lib/creators/owner-dashboard";
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorGamesPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params;
@@ -27,7 +28,7 @@ export default async function CreatorGamesPage({ params }: { params: Promise<{ c
   const wallet = await readCommunityWallet(tenant, viewerId);
   let board: Awaited<ReturnType<typeof listCommunityGames>> | null = null;
   try { board = await listCommunityGames(tenant.creator.id, viewerId); }
-  catch (error) { if (error instanceof CommunityGameAccessError) notFound(); }
+  catch (error) { if (error instanceof CommunityGameAccessError) notFound(); reportInfrastructureError("c/[creatorSlug]/jogos", error); }
   const path = `/c/${tenant.creator.slug}/jogos`;
 
   return <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
