@@ -35,4 +35,13 @@ Na Vercel, em **Production** e **Preview**:
 
 As variáveis valem a partir do próximo deploy.
 
+### Localização
+
+O Sentry deduz país e cidade pelo IP da conexão, mesmo sem guardar o IP e mesmo com o código pedindo que não use. Isso só se desliga no projeto, em **Settings > Security & Privacy**:
+
+- Em **Advanced Data Scrubbing**, a regra `[Remove] [Anything] from [$user.geo.**]`.
+- **Prevent Storing of IP Addresses** ligado.
+
+As duas precisam estar ativas antes de o DSN valer em produção.
+
 O alerta no Sentry deve filtrar `environment: production` e nível `error`.
