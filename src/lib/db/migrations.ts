@@ -73,10 +73,16 @@ async function readLastApplied(connection: MigrationConnection): Promise<number 
 
 async function splitByHistory(connection: MigrationConnection, migrations: Migration[]) {
   const last = await readLastApplied(connection);
-  if (last === null) return { applied: [], pending: migrations, adopted: false };
   // A newer or unknown entry means this checkout is not the one that manages the database.
-  if (!migrations.some(migration => migration.when === last)) throw new MigrationError("history_unknown");
-  return { applied: migrations.filter(migration => migration.when <= last), pending: migrations.filter(migration => migration.when > last), adopted: true };
+  if (last !== null && !migrations.some(migration => migration.when === last)) throw new MigrationError("history_unknown");
+  const applied = migrations.filter(migration => last !== null && migration.when <= last);
+  return { applied, pending: migrations.slice(applied.length), adopted: applied.some(migration => migration.tag === ADOPTION_TAG) };
+}
+
+/** Until 0031 runs, the objects it restores may be absent. */
+function compareWithApplied(expected: CatalogObject[], actual: CatalogObject[], applied: Migration[]) {
+  const difference = compareCatalogs(expected, actual);
+  return applied.at(-1)?.tag === ADOPTION_TAG ? withoutReconciledLater(difference) : difference;
 }
 
 async function inTransaction<T>(connection: MigrationConnection, mode: "read only" | "read write", work: () => Promise<T>) {
@@ -104,36 +110,47 @@ async function recordMigrations(connection: MigrationConnection, migrations: Mig
 
 type ExpectedCatalog = (migrations: Migration[]) => Promise<CatalogObject[]>;
 
-/** Read-only. Compares the database with what its applied migrations should have produced. */
+/**
+ * Read-only. Compares the database with what its applied migrations should have produced.
+ * A history that stops before ADOPTION_TAG is stale: later changes came from `db:push`.
+ */
 export async function checkMigrations(connection: MigrationConnection, migrations: Migration[], expectedCatalog: ExpectedCatalog) {
   const state = await inTransaction(connection, "read only", async () => ({ ...await splitByHistory(connection, migrations), catalog: await readCatalog(connection) }));
   const baseline = state.adopted ? state.applied : migrationsUntil(migrations, ADOPTION_TAG);
-  const difference = compareCatalogs(await expectedCatalog(baseline), state.catalog);
   return {
     adopted: state.adopted,
+    recordedUntil: state.applied.at(-1)?.tag ?? null,
+    comparedWith: baseline.at(-1)!.tag,
     pending: migrations.slice(baseline.length).map(migration => migration.tag),
-    difference: state.adopted ? difference : withoutReconciledLater(difference),
+    difference: compareWithApplied(await expectedCatalog(baseline), state.catalog, baseline),
   };
 }
 
-/** Records the existing schema as already migrated. Runs no migration and changes no application table. */
+/** Completes the history up to ADOPTION_TAG. Runs no migration and changes no application table. */
 export async function adoptMigrations(connection: MigrationConnection, migrations: Migration[], expectedCatalog: ExpectedCatalog) {
   const baseline = migrationsUntil(migrations, ADOPTION_TAG);
   const expected = await expectedCatalog(baseline);
   return inTransaction(connection, "read write", async () => {
-    if (await readLastApplied(connection) !== null) throw new MigrationError("history_exists");
-    const difference = withoutReconciledLater(compareCatalogs(expected, await readCatalog(connection)));
+    const { applied, adopted } = await splitByHistory(connection, migrations);
+    if (adopted) throw new MigrationError("history_exists");
+    const difference = compareWithApplied(expected, await readCatalog(connection), baseline);
     if (!isSameSchema(difference)) throw new MigrationError("schema_differs", difference);
-    await recordMigrations(connection, baseline);
-    return baseline.map(migration => migration.tag);
+    const missing = baseline.slice(applied.length);
+    await recordMigrations(connection, missing);
+    return missing.map(migration => migration.tag);
   });
 }
 
-/** Applies pending migrations in one transaction: either all of them or none. */
-export async function applyMigrations(connection: MigrationConnection, migrations: Migration[]) {
+/** Applies pending migrations in one transaction, only if the database matches its own history. */
+export async function applyMigrations(connection: MigrationConnection, migrations: Migration[], expectedCatalog: ExpectedCatalog) {
   return inTransaction(connection, "read write", async () => {
-    const { pending, adopted } = await splitByHistory(connection, migrations);
-    if (!adopted && (await readCatalog(connection)).length) throw new MigrationError("history_missing");
+    const { applied, pending } = await splitByHistory(connection, migrations);
+    const catalog = await readCatalog(connection);
+    if (!applied.length && catalog.length) throw new MigrationError("history_missing");
+    if (applied.length) {
+      const difference = compareWithApplied(await expectedCatalog(applied), catalog, applied);
+      if (!isSameSchema(difference)) throw new MigrationError("schema_differs", difference);
+    }
     for (const migration of pending) for (const statement of migration.statements) await connection.query(statement);
     await recordMigrations(connection, pending);
     return pending.map(migration => migration.tag);

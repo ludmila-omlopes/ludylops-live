@@ -26,18 +26,18 @@ Tudo roda em uma transação, então `CREATE INDEX CONCURRENTLY` não funciona a
 
 ### Adotar um banco que já existe
 
-Bancos criados com `db:push` não têm histórico. Neles, `db:migrate` se recusa a rodar (`history_missing`): reaplicar desde o início repetiria os seeds da `0021_hard_riptide.sql`, que sobrescrevem nome, identidade visual e configurações.
+Bancos mantidos com `db:push` não têm histórico, ou têm um que parou no tempo. Neles, `db:migrate` se recusa a rodar (`history_missing` ou `schema_differs`): reaplicar desde o início repetiria os seeds da `0021_hard_riptide.sql`, que sobrescrevem nome, identidade visual e configurações.
 
 1. Confirme o alvo e o backup/PITR.
 2. `npm run db:check`. `difference.missing` e `difference.unexpected` precisam estar vazios. Se não estiverem, pare e corrija a diferença com uma decisão explícita; não edite o histórico à mão.
-3. `npm run db:adopt -- --apply` refaz a comparação e grava apenas a tabela `drizzle.__drizzle_migrations`. Nenhuma tabela da aplicação muda.
+3. `npm run db:adopt -- --apply` refaz a comparação e grava apenas as linhas que faltam em `drizzle.__drizzle_migrations`. Nenhuma tabela da aplicação muda.
 4. `npm run db:migrate -- --apply` aplica o que vier depois da 0030.
 
 A `0031_reconcile_history.sql` recria um índice e uma constraint que existiam no SQL antigo, mas não no código, e que o push pode ter removido. A falta desses dois não impede a adoção. A constraint recusa status de vídeo fora de `open`, `accepted`, `reacted` e `rejected`: confira antes se não há outro valor, senão a migração falha e desfaz tudo.
 
 O timestamp da 0017 no journal era anterior ao da 0016, e o migrador pula entradas fora de ordem. Ele foi corrigido; um teste impede que isso se repita. `0001_loose_miek.sql` e `0001_wealthy_brother_voodoo.sql` são rascunhos fora do journal e nunca são executados.
 
-**Estado da produção:** ainda não verificado com `db:check` nem adotado.
+**Estado da produção:** conferida em 2026-12-21, só com leitura. O histórico para na 0012, mas a estrutura é a esperada até a 0030. Faltam o índice e a constraint que a 0031 recria. A adoção ainda não foi feita.
 
 ## Dados de fundação: comandos e ambiente
 

@@ -41,8 +41,8 @@ describe("versioned migrations", { timeout: 60_000 }, () => {
 
   it("applies pending migrations once and then reports a clean database", async () => {
     const connection = asConnection(track(new PGlite()));
-    expect(await applyMigrations(connection, migrations)).toHaveLength(migrations.length);
-    expect(await applyMigrations(connection, migrations)).toEqual([]);
+    expect(await applyMigrations(connection, migrations, expectedCatalog)).toHaveLength(migrations.length);
+    expect(await applyMigrations(connection, migrations, expectedCatalog)).toEqual([]);
     const report = await checkMigrations(connection, migrations, expectedCatalog);
     expect(report).toMatchObject({ adopted: true, pending: [] });
     expect(isSameSchema(report.difference)).toBe(true);
@@ -51,7 +51,7 @@ describe("versioned migrations", { timeout: 60_000 }, () => {
   it("rolls everything back when one migration fails", async () => {
     const database = track(await createDisposableDatabase());
     const broken = (tag: string, statement: string, offset: number): Migration => ({ tag, when: migrations.at(-1)!.when + offset, hash: tag, statements: [statement] });
-    await expect(applyMigrations(asConnection(database), [...migrations, broken("ok", "create table half_done (id int)", 1), broken("bad", "select 1/0", 2)])).rejects.toThrow();
+    await expect(applyMigrations(asConnection(database), [...migrations, broken("ok", "create table half_done (id int)", 1), broken("bad", "select 1/0", 2)], expectedCatalog)).rejects.toThrow();
     expect((await database.query("select to_regclass('half_done') as name")).rows).toEqual([{ name: null }]);
     expect((await checkMigrations(asConnection(database), migrations, expectedCatalog)).adopted).toBe(true);
   });
@@ -63,15 +63,31 @@ describe("adopting a database without history", { timeout: 60_000 }, () => {
     const connection = asConnection(database);
     // 0021 would overwrite this if it ever ran again.
     await database.exec("update creators set display_name = 'Nome personalizado' where id = 'creator_ludylops'");
-    await expect(applyMigrations(connection, migrations)).rejects.toMatchObject({ code: "history_missing" });
+    await expect(applyMigrations(connection, migrations, expectedCatalog)).rejects.toMatchObject({ code: "history_missing" });
     const before = await checkMigrations(connection, migrations, expectedCatalog);
     expect(before.adopted).toBe(false);
     expect(isSameSchema(before.difference)).toBe(true);
     expect(await adoptMigrations(connection, migrations, expectedCatalog)).toHaveLength(baseline.length);
     await expect(adoptMigrations(connection, migrations, expectedCatalog)).rejects.toMatchObject({ code: "history_exists" });
-    expect(await applyMigrations(connection, migrations)).toEqual(migrations.slice(baseline.length).map(migration => migration.tag));
+    expect(await applyMigrations(connection, migrations, expectedCatalog)).toEqual(migrations.slice(baseline.length).map(migration => migration.tag));
     expect(isSameSchema((await checkMigrations(connection, migrations, expectedCatalog)).difference)).toBe(true);
     expect((await database.query("select display_name from creators where id = 'creator_ludylops'")).rows).toEqual([{ display_name: "Nome personalizado" }]);
+  });
+
+  it("completes a history that stopped while changes kept coming from db:push", async () => {
+    const database = await pushedDatabase();
+    const connection = asConnection(database);
+    const stopped = migrationsUntil(migrations, "0012_cleanup_featured_creator_suggestions");
+    await database.exec("create schema drizzle; create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)");
+    for (const migration of stopped) await database.query("insert into drizzle.__drizzle_migrations (hash, created_at) values ($1, $2)", [migration.hash, migration.when]);
+    // Trusting that history would replay 0013 onwards, seeds included.
+    await expect(applyMigrations(connection, migrations, expectedCatalog)).rejects.toMatchObject({ code: "schema_differs" });
+    const report = await checkMigrations(connection, migrations, expectedCatalog);
+    expect(report).toMatchObject({ adopted: false, recordedUntil: stopped.at(-1)!.tag, comparedWith: ADOPTION_TAG });
+    expect(isSameSchema(report.difference)).toBe(true);
+    expect(await adoptMigrations(connection, migrations, expectedCatalog)).toEqual(baseline.slice(stopped.length).map(migration => migration.tag));
+    await applyMigrations(connection, migrations, expectedCatalog);
+    expect((await checkMigrations(connection, migrations, expectedCatalog)).pending).toEqual([]);
   });
 
   it("refuses a different structure, names the difference and writes nothing", async () => {
@@ -86,7 +102,7 @@ describe("adopting a database without history", { timeout: 60_000 }, () => {
 
   it("stops when the database is ahead of this checkout", async () => {
     const connection = asConnection(track(await createDisposableDatabase()));
-    await expect(applyMigrations(connection, baseline)).rejects.toMatchObject({ code: "history_unknown" });
+    await expect(applyMigrations(connection, baseline, expectedCatalog)).rejects.toMatchObject({ code: "history_unknown" });
   });
 });
 

@@ -4,7 +4,7 @@ import { applyMigrations, listMigrations, readCatalog, type Migration, type Migr
 /** In-memory PostgreSQL built from the migrations. For tests and schema checks only; nothing is persisted. */
 export async function createDisposableDatabase(migrations: Migration[] = listMigrations()) {
   const database = new PGlite();
-  await applyMigrations(asConnection(database), migrations);
+  await applyMigrations(asConnection(database), migrations, expectedCatalog);
   return database;
 }
 
