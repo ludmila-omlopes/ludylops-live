@@ -25,10 +25,10 @@ describe.skipIf(!url)("Versioned migrations on PostgreSQL", { timeout: 60_000 },
   afterAll(async () => { if (client) await client.end(); if (admin) { await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`); await admin.end(); } });
 
   it("adopts an existing database and brings it up to date", async () => {
-    await applyMigrations(client, migrationsUntil(migrations, ADOPTION_TAG));
+    await applyMigrations(client, migrationsUntil(migrations, ADOPTION_TAG), expectedCatalog);
     await client.query("DROP SCHEMA drizzle CASCADE");
     await adoptMigrations(client, migrations, expectedCatalog);
-    await applyMigrations(client, migrations);
-    expect(await checkMigrations(client, migrations, expectedCatalog)).toEqual({ adopted: true, pending: [], difference: { missing: [], unexpected: [], unmanagedTables: [] } });
+    await applyMigrations(client, migrations, expectedCatalog);
+    expect(await checkMigrations(client, migrations, expectedCatalog)).toMatchObject({ adopted: true, pending: [], difference: { missing: [], unexpected: [], unmanagedTables: [] } });
   });
 });

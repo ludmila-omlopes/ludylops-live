@@ -40,7 +40,7 @@ export async function runMigrationsCli(args: string[], dependencies: Dependencie
       print(JSON.stringify(report, null, 2));
       return isSameSchema(report.difference) && report.adopted && !report.pending.length ? 0 : 1;
     }
-    const tags = mode === "adopt" ? await adoptMigrations(connection, migrations, expectedCatalog) : await applyMigrations(connection, migrations);
+    const tags = mode === "adopt" ? await adoptMigrations(connection, migrations, expectedCatalog) : await applyMigrations(connection, migrations, expectedCatalog);
     print(JSON.stringify({ [mode === "adopt" ? "adopted" : "applied"]: tags }, null, 2));
     return 0;
   } catch (error) {
