@@ -37,7 +37,16 @@ A `0031_reconcile_history.sql` recria um índice e uma constraint que existiam n
 
 O timestamp da 0017 no journal era anterior ao da 0016, e o migrador pula entradas fora de ordem. Ele foi corrigido; um teste impede que isso se repita. `0001_loose_miek.sql` e `0001_wealthy_brother_voodoo.sql` são rascunhos fora do journal e nunca são executados.
 
-**Estado da produção:** conferida em 2026-12-21, só com leitura. O histórico para na 0012, mas a estrutura é a esperada até a 0030. Faltam o índice e a constraint que a 0031 recria. A adoção ainda não foi feita.
+**Estado da produção:** adotada em 2026-12-21 e atualizada até a 0031, sem pendências nem diferenças. O histórico tinha parado na 0012.
+
+### Banco dos previews
+
+Os previews da Vercel devem usar a branch `preview` do Neon, uma cópia completa da produção feita em 2026-12-21. Na Vercel, `DATABASE_URL` precisa de duas entradas: uma só para Production e outra para Preview e Development. Com uma única entrada para os três ambientes, um teste em um preview altera saldos e resgates reais.
+
+- A cópia tem dados reais de espectadores. Trate o acesso a ela como o da produção.
+- Sem `DATABASE_URL`, um preview roda em modo demonstração, com dados em memória e sem checagem de admin.
+- Um PR com migração nova exige `db:migrate -- --apply` na branch `preview` antes do teste. Os PRs abertos dividem esse banco.
+- Para voltar aos dados atuais da produção, use **Reset from parent** na branch `preview`. Isso apaga o que foi testado nela.
 
 ## Dados de fundação: comandos e ambiente
 
