@@ -305,7 +305,7 @@ function createPlaceBetDb(options?: {
             return {
               where() {
                 return {
-                  limit: async () => [betRow],
+                  limit: () => ({ for: async () => [betRow] }),
                 };
               },
             };

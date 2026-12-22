@@ -8198,8 +8198,9 @@ async function placeBetForViewer(input: {
   let persistedOption: BetOptionRecord | null = null;
   await db.transaction(async (tx) => {
     const [betRow, optionRows, storedEntry] = await Promise.all([
+      // Locked so the bet cannot close or pay out while this entry is being written.
       // Pinning the bet pins its options and entries: every later step is keyed by this bet.
-      tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, input.betId))).limit(1).then((rows) => rows[0] ?? null),
+      tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, input.betId))).limit(1).for("update").then((rows) => rows[0] ?? null),
       tx.select().from(betOptions).where(eq(betOptions.betId, input.betId)),
       tx
         .select()
@@ -9079,20 +9080,21 @@ export async function lockBet(betId: string) {
     });
   }
 
-  const [betRow] = await db.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1);
-  if (!betRow) {
-    throw new Error("Aposta nao encontrada.");
-  }
-  const currentBet = serializeBet(betRow);
-  const transition = evaluateBetLifecycleAction({ action: "lock", status: currentBet.status });
-  if (!transition.canTransition) {
-    throw new Error(transition.reason);
-  }
   const lockedAt = new Date();
   let optionRows: Array<typeof betOptions.$inferSelect> = [];
   let entryRows: Array<typeof betEntries.$inferSelect> = [];
 
-  await db.transaction(async (tx) => {
+  const currentBet = await db.transaction(async (tx) => {
+    const [betRow] = await tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1).for("update");
+    if (!betRow) {
+      throw new Error("Aposta nao encontrada.");
+    }
+    const currentBet = serializeBet(betRow);
+    const transition = evaluateBetLifecycleAction({ action: "lock", status: currentBet.status });
+    if (!transition.canTransition) {
+      throw new Error(transition.reason);
+    }
+
     optionRows = await tx.select().from(betOptions).where(eq(betOptions.betId, betId));
     entryRows = await tx.select().from(betEntries).where(eq(betEntries.betId, betId));
     const serializedOptions = optionRows.map(serializeBetOption);
@@ -9170,6 +9172,7 @@ export async function lockBet(betId: string) {
 
     optionRows = await tx.select().from(betOptions).where(eq(betOptions.betId, betId));
     entryRows = await tx.select().from(betEntries).where(eq(betEntries.betId, betId));
+    return currentBet;
   });
 
   return buildBetWithOptions({
@@ -9257,7 +9260,8 @@ export async function resolveBet({
   }
 
   await db.transaction(async (tx) => {
-    const [betRow] = await tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1);
+    // Locked so that a second click waits here and then sees the bet already finished.
+    const [betRow] = await tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1).for("update");
     if (!betRow) {
       throw new Error("Aposta nao encontrada.");
     }
@@ -9399,7 +9403,8 @@ export async function cancelBet(betId: string) {
   }
 
   await db.transaction(async (tx) => {
-    const [betRow] = await tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1);
+    // Locked so that a second click waits here and then sees the bet already finished.
+    const [betRow] = await tx.select().from(bets).where(and(eq(bets.creatorId, DEFAULT_CREATOR_ID), eq(bets.id, betId))).limit(1).for("update");
     if (!betRow) {
       throw new Error("Aposta nao encontrada.");
     }
