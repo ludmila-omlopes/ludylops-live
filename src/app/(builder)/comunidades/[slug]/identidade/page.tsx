@@ -7,6 +7,7 @@ import { loadCommunitySection } from "@/lib/creators/community-workspace.server"
 import { getOwnedCurrency } from "@/lib/creators/currency.server";
 import { getOwnedCreatorProfile } from "@/lib/creators/profile.server";
 import { modulesAreAvailable } from "@/lib/creators/module-access";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = { title: "Identidade da comunidade" };
 
@@ -14,10 +15,10 @@ export default async function CommunityIdentityPage({ params }: { params: Promis
   const { community, tenant, viewerId } = await loadCommunitySection(params, "identidade");
   const hasCurrency = modulesAreAvailable(tenant, ["points"]);
   const [profile, currency] = await Promise.all([
-    getOwnedCreatorProfile(viewerId, community.id).catch(() => undefined),
+    getOwnedCreatorProfile(viewerId, community.id).catch(reportAndUse("comunidades/[slug]/identidade", undefined)),
     hasCurrency ? getOwnedCurrency(viewerId, community.id)
       .then((result) => result.currencyLabel)
-      .catch(() => null) : null,
+      .catch(reportAndUse("comunidades/[slug]/identidade", null)) : null,
   ]);
 
   return (

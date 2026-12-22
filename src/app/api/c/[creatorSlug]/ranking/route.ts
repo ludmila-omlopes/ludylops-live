@@ -1,5 +1,6 @@
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
 import { canReadCreatorRanking, CreatorRankingUnavailableError, readCreatorRanking } from "@/lib/creators/ranking";
+import { reportError } from "@/lib/observability/report-error";
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -16,6 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ crea
     return reply({ ok: true, data: await readCreatorRanking({ creatorId: tenant!.creator.id }, limits.length ? Number(limits[0]) : 100) });
   } catch (error) {
     if (error instanceof CreatorRankingUnavailableError) return reply({ ok: false, error: "Ranking indisponível para esta comunidade." }, 404);
+    reportError("c/[creatorSlug]/ranking", error);
     return reply({ ok: false, error: "Não foi possível consultar os saldos agora. Tente novamente mais tarde." }, 503);
   }
 }

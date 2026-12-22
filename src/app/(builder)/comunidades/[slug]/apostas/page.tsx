@@ -4,12 +4,13 @@ import { CommunityBetsManager } from "@/components/community-bets-manager";
 import { CommunitySectionHeading } from "@/components/community-section-heading";
 import { listOwnedCommunityBets } from "@/lib/creators/bets.server";
 import { loadCommunitySection } from "@/lib/creators/community-workspace.server";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = { title: "Apostas" };
 
 export default async function CommunityBetsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { community, viewerId } = await loadCommunitySection(params, "apostas");
-  const board = await listOwnedCommunityBets(community.id, viewerId).catch(() => null);
+  const board = await listOwnedCommunityBets(community.id, viewerId).catch(reportAndUse("comunidades/[slug]/apostas", null));
 
   return (
     <>

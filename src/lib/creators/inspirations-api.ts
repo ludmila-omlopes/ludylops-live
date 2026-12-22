@@ -12,6 +12,7 @@ import {
   updateCommunityInspirationStatus,
   voteCommunityInspiration,
 } from "./inspirations.server";
+import { reportError } from "@/lib/observability/report-error";
 
 const unavailable = "Inspirações indisponíveis para esta comunidade.";
 const inspirationsModule = { key: "creator_suggestions", operation: "inspirations", unavailable } as const;
@@ -22,6 +23,7 @@ function failure(error: unknown) {
   if (error instanceof CommunityInspirationConflictError) return reply({ ok: false, error: error.message }, 409);
   if (error instanceof ZodError) return reply({ ok: false, error: error.issues[0]?.message ?? "Confira os dados da indicação." }, 400);
   if (error instanceof SyntaxError) return reply({ ok: false, error: "Confira os dados da indicação." }, 400);
+  reportError("inspirations-api", error);
   return reply({ ok: false, error: "Não foi possível acessar as inspirações agora. Tente novamente mais tarde." }, 503);
 }
 

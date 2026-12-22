@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { isTrustedAppMutationRequest, requireApiSession } from "@/lib/api";
 import { listCreatorRecommendations, saveCreatorRecommendation, RecommendationAccessError, RecommendationConflictError } from "@/lib/creators/recommendations.server";
+import { reportError } from "@/lib/observability/report-error";
 type Context = { params: Promise<{ id: string }> };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 function failure(error: unknown) {
@@ -8,6 +9,7 @@ function failure(error: unknown) {
   if (error instanceof RecommendationConflictError) return reply({ ok: false, error: "O produto mudou desde a última consulta. Atualize os produtos antes de salvar." }, 409);
   if (error instanceof ZodError || error instanceof SyntaxError || (error instanceof Error && error.message === "invalid_cursor"))
     return reply({ ok: false, error: "Confira os dados do produto e use links válidos com http ou https." }, 400);
+  reportError("me/creator-area/[id]/recommendations", error);
   return reply({ ok: false, error: "Não foi possível acessar as recomendações agora. Tente novamente mais tarde." }, 503);
 }
 export async function GET(request: Request, { params }: Context) {

@@ -7,6 +7,7 @@ import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@
 import { formatPipetz } from "@/lib/utils";
 import { DEFAULT_CREATOR_ID } from "@/lib/creators/defaults";
 import { economyFailure, economyReply, readIntegrationChannelEconomy } from "@/lib/creators/economy-api";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 function mapViewerBalanceReply(message: string, viewerName?: string) {
   const prefix = viewerName ? `${viewerName}, ` : "";
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
           return undefined;
         }
       })() ?? undefined;
-
+    reportInfrastructureError("internal/streamerbot/points", error);
     console.error("[streamerbot/points] Failed to process payload.", error);
     return NextResponse.json(
       {

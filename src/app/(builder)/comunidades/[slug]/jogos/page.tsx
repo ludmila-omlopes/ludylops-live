@@ -4,12 +4,13 @@ import { CommunityGamesManager } from "@/components/community-games-manager";
 import { CommunitySectionHeading } from "@/components/community-section-heading";
 import { loadCommunitySection } from "@/lib/creators/community-workspace.server";
 import { listOwnedCommunityGames } from "@/lib/creators/games.server";
+import { reportAndUse } from "@/lib/observability/report-error";
 
 export const metadata: Metadata = { title: "Jogos" };
 
 export default async function CommunityGamesPage({ params }: { params: Promise<{ slug: string }> }) {
   const { community, viewerId } = await loadCommunitySection(params, "jogos");
-  const board = await listOwnedCommunityGames(community.id, viewerId).catch(() => null);
+  const board = await listOwnedCommunityGames(community.id, viewerId).catch(reportAndUse("comunidades/[slug]/jogos", null));
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { receiveJewelGift } from "@/lib/streamerbot/gifts";
 import { jewelGiftSchema } from "@/lib/youtube-gifts";
+import { reportError } from "@/lib/observability/report-error";
 
 export async function POST(request: Request) {
   const auth = await authenticateStreamerbotRequest(request);
@@ -13,7 +14,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ ok: false, error: "invalid_payload" }, { status: 400 });
   try {
     return Response.json({ ok: true, data: await receiveJewelGift(auth, parsed.data) }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    reportError("internal/streamerbot/gifts", error);
     return Response.json({ ok: false, error: "gift_storage_unavailable" }, { status: 503 });
   }
 }

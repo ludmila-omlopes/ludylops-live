@@ -10,6 +10,7 @@ import { canUseModules } from "@/lib/creators/module-access";
 import { readCreatorEconomy } from "@/lib/creators/economy";
 import { getCurrencyLabel } from "@/lib/creators/currency";
 import { canReadCreatorRanking } from "@/lib/creators/ranking";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorCurrencyPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params;
@@ -28,7 +29,7 @@ export default async function CreatorCurrencyPage({ params }: { params: Promise<
   let unavailable = false;
   if (viewerId) {
     try { data = await readCreatorEconomy({ creatorId: tenant.creator.id }, { kind: "viewer", viewerId }, viewerId); }
-    catch { unavailable = true; }
+    catch (error) { reportInfrastructureError("c/[creatorSlug]/moeda", error); unavailable = true; }
   }
   return <div className="mx-auto grid w-full max-w-4xl gap-8 px-4 py-10 sm:px-6">
     <Link href={`/c/${tenant.creator.slug}`} className="font-bold underline">{tenant.creator.displayName}</Link>

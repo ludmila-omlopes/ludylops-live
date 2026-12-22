@@ -6,6 +6,7 @@ import {
   registerGoogleRiscDelivery,
 } from "@/lib/db/repository";
 import { listGoogleRiscEvents, summarizeGoogleRiscToken, validateGoogleRiscToken } from "@/lib/google/risc";
+import { reportError } from "@/lib/observability/report-error";
 
 export const runtime = "nodejs";
 
@@ -96,6 +97,7 @@ export async function POST(request: Request) {
           matchedAccountCount: 0,
           lastError: message,
         });
+        reportError("internal/google/cross-account-protection", error);
         console.error("[google-risc] background processing failed", {
           jti: eventId,
           error: message,

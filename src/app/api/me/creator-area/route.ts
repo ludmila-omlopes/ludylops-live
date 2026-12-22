@@ -8,6 +8,7 @@ import {
   formatCreateCreatorAreaError,
   listCreatorAreasForOwner,
 } from "@/lib/creators/service";
+import { reportError } from "@/lib/observability/report-error";
 
 export async function GET() {
   const session = await requireApiSession();
@@ -65,7 +66,10 @@ export async function POST(request: Request) {
         }
       }
     }
-    console.error("creator_area_creation_failed", { stage, ...creatorAreaErrorLogMetadata(error) });
+    const metadata = creatorAreaErrorLogMetadata(error);
+    console.error("creator_area_creation_failed", { stage, ...metadata });
+    // Only the recognized diagnostics may leave, so the original error is not sent.
+    reportError("me/creator-area", new Error(["creator_area_creation_failed", stage, metadata.code, metadata.databaseCode].filter(Boolean).join(" ")));
     return fail(formatCreateCreatorAreaError(null), 500);
   }
 }

@@ -10,6 +10,7 @@ import { listDemoCreatorTenants } from "./demo-store";
 import { DEFAULT_CREATOR_ID } from "./defaults";
 import { getModuleAvailability, type CreatorModuleKey } from "./modules";
 import type { CreatorContext } from "./context";
+import { reportError } from "@/lib/observability/report-error";
 
 type ModuleTenant = {
   creator: { id: string; status: string };
@@ -105,7 +106,8 @@ export async function guardVerifiedModules(
     return canUseModules(await loadModuleTenant(context), keys, operation)
       ? null
       : moduleUnavailable();
-  } catch {
+  } catch (error) {
+    reportError("module-access", error);
     return moduleUnavailable(503);
   }
 }
@@ -123,7 +125,8 @@ export async function guardModuleRequest(
       ...(slugs.length ? { slug: slugs[0] } : {}),
     });
     return canUseModules(tenant, keys) ? null : moduleUnavailable();
-  } catch {
+  } catch (error) {
+    reportError("module-access", error);
     return moduleUnavailable(503);
   }
 }

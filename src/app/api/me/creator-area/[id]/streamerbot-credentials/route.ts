@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireApiSession, isTrustedAppMutationRequest } from "@/lib/api";
 import { CredentialOperationError, issueStreamerbotCredential, listOwnedStreamerbotCredentials, revokeStreamerbotCredential } from "@/lib/streamerbot/credentials";
 import { credentialIdPattern } from "@/lib/streamerbot/credential-crypto";
+import { reportError } from "@/lib/observability/report-error";
 
 const mutationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create") }).strict(),
@@ -14,6 +15,7 @@ function reply(data: unknown, status = 200) {
 }
 function failure(error: unknown) {
   if (error instanceof CredentialOperationError) return reply({ ok: false, error: error.message }, error.status);
+  reportError("me/creator-area/[id]/streamerbot-credentials", error);
   return reply({ ok: false, error: "Credenciais indisponíveis. Tente novamente mais tarde ou peça ajuda à administração." }, 503);
 }
 export async function GET(_request: Request, { params }: Context) {

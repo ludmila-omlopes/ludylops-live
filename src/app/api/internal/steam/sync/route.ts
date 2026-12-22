@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { fail, ok } from "@/lib/api";
 import { syncSteamGameSuggestionPrices } from "@/lib/db/repository";
 import { timingSafeStringEqual } from "@/lib/secure-compare";
+import { reportError } from "@/lib/observability/report-error";
 
 function isAuthorized(request: Request) {
   const secret = env.STEAM_SYNC_SECRET;
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     return ok(result);
   } catch (error) {
     console.error("[steam/sync] Price sync failed.", error);
+    reportError("internal/steam/sync", error);
     return fail("Falha ao sincronizar preços da Steam.", 502);
   }
 }

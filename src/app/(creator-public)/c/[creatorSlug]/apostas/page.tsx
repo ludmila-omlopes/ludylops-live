@@ -12,6 +12,7 @@ import { communityEconomyEnabled } from "@/lib/creators/economy-switch";
 import { canUseModules } from "@/lib/creators/module-access";
 import { communitySectionPath } from "@/lib/creators/owner-dashboard";
 import { getCreatorAreaBySlug } from "@/lib/creators/service";
+import { reportInfrastructureError } from "@/lib/observability/report-error";
 
 export default async function CreatorBetsPage({ params }: { params: Promise<{ creatorSlug: string }> }) {
   const { creatorSlug } = await params;
@@ -29,7 +30,7 @@ export default async function CreatorBetsPage({ params }: { params: Promise<{ cr
   const wallet = await readCommunityWallet(tenant, viewerId);
   let board: Awaited<ReturnType<typeof listCommunityBets>> | null = null;
   try { board = await listCommunityBets(tenant.creator.id, viewerId); }
-  catch (error) { if (error instanceof CommunityBetAccessError) notFound(); }
+  catch (error) { if (error instanceof CommunityBetAccessError) notFound(); reportInfrastructureError("c/[creatorSlug]/apostas", error); }
   const path = `/c/${tenant.creator.slug}/apostas`;
 
   return <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">

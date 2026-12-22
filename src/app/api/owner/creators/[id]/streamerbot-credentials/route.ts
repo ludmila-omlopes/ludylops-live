@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requirePlatformOwnerApiSession, isTrustedAppMutationRequest } from "@/lib/api";
 import { CredentialOperationError, issueStreamerbotCredential, listStreamerbotCredentials, revokeStreamerbotCredential } from "@/lib/streamerbot/credentials";
 import { credentialIdPattern } from "@/lib/streamerbot/credential-crypto";
+import { reportError } from "@/lib/observability/report-error";
 
 const mutationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create") }).strict(),
@@ -17,6 +18,7 @@ function reply(data: unknown, status = 200) {
 function failure(error: unknown) {
   if (error instanceof CredentialOperationError) return reply({ ok: false, error: error.message }, error.status);
   // Database errors may contain encrypted secrets/query parameters. Never serialize/log them.
+  reportError("owner/creators/[id]/streamerbot-credentials", error);
   return reply({ ok: false, error: "Credenciais indisponíveis. Verifique a migração e a chave de criptografia da aplicação." }, 503);
 }
 

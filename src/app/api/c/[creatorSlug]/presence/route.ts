@@ -1,6 +1,7 @@
 import { CurrencyAccessError } from "@/lib/creators/currency.server";
 import { communityReply as reply, communityViewerContext } from "@/lib/creators/community-api";
 import { rewardCommunityPresence } from "@/lib/creators/page-rewards.server";
+import { reportError } from "@/lib/observability/report-error";
 
 const unavailable = "Moeda indisponível para esta comunidade.";
 
@@ -12,6 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cre
     return reply({ ok: true, data: await rewardCommunityPresence(context.creatorId, context.viewerId) });
   } catch (error) {
     if (error instanceof CurrencyAccessError) return reply({ ok: false, error: unavailable }, 404);
+    reportError("c/[creatorSlug]/presence", error);
     return reply({ ok: false, error: "Não foi possível registrar a visita agora." }, 503);
   }
 }

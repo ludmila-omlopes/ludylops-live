@@ -14,6 +14,7 @@ import {
   streamerbotCreatorIsEnabled,
 } from "@/lib/streamerbot/credentials";
 import { verifySignedRequest } from "@/lib/streamerbot/security";
+import { reportError } from "@/lib/observability/report-error";
 
 type AuthenticatedStreamerbot = {
   ok: true;
@@ -112,7 +113,8 @@ export async function authenticateStreamerbotRequest(
       credentialId: id,
       mode: id ? "credential" : "legacy",
     };
-  } catch {
+  } catch (error) {
+    reportError("streamerbot/authenticate", error);
     console.error("[streamerbot/auth] authentication_unavailable");
     return denied(
       503,

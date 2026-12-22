@@ -13,6 +13,7 @@ import {
   updateCommunityVideoStatus,
   voteCommunityVideo,
 } from "./videos.server";
+import { reportError } from "@/lib/observability/report-error";
 
 const unavailable = "Vídeos indisponíveis para esta comunidade.";
 const videosModule = { key: "video_suggestions", operation: "videos", unavailable } as const;
@@ -23,6 +24,7 @@ function failure(error: unknown) {
   if (error instanceof CommunityVideoConflictError) return reply({ ok: false, error: error.message }, 409);
   if (error instanceof ZodError) return reply({ ok: false, error: error.issues[0]?.message ?? "Confira os dados do vídeo." }, 400);
   if (error instanceof SyntaxError) return reply({ ok: false, error: "Confira os dados do vídeo." }, 400);
+  reportError("videos-api", error);
   return reply({ ok: false, error: "Não foi possível acessar os vídeos agora. Tente novamente mais tarde." }, 503);
 }
 

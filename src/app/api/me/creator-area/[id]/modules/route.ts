@@ -2,6 +2,7 @@ import { ZodError } from "zod";
 import { isTrustedAppMutationRequest, requireApiSession } from "@/lib/api";
 import { ModuleChoiceError } from "@/lib/creators/module-choices";
 import { getOwnedModuleChoices, ModuleChoicesAccessError, updateOwnedModuleChoices } from "@/lib/creators/module-choices.server";
+import { reportError } from "@/lib/observability/report-error";
 
 type Context = { params: Promise<{ id: string }> };
 const reply = (body: unknown, status = 200) => Response.json(body, {
@@ -11,6 +12,7 @@ function failure(error: unknown) {
   if (error instanceof ModuleChoicesAccessError) return reply({ ok: false, error: error.message }, 404);
   if (error instanceof ZodError) return reply({ ok: false, error: "Escolha módulos válidos." }, 400);
   if (error instanceof ModuleChoiceError) return reply({ ok: false, error: error.message }, 409);
+  reportError("me/creator-area/[id]/modules", error);
   return reply({ ok: false, error: "Não foi possível acessar os módulos agora. Tente novamente mais tarde." }, 503);
 }
 

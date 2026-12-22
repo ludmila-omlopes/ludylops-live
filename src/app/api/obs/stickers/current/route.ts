@@ -2,6 +2,7 @@ import { resolveStickerTenant } from "@/lib/creators/sticker-access";
 import { moduleUnavailable } from "@/lib/creators/module-access";
 import { listSuperStickers } from "@/lib/streamerbot/stickers";
 import { stickerCursorSchema } from "@/lib/youtube-stickers";
+import { reportError } from "@/lib/observability/report-error";
 
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -13,5 +14,5 @@ export async function GET(request: Request) {
       return Response.json({ ok: false, error: "invalid_cursor" }, { status: 400 });
     const data = await listSuperStickers({ creatorId: tenant.creator.id }, cursors[0]);
     return Response.json({ ok: true, data }, { headers: { "Cache-Control": "no-store, max-age=0" } });
-  } catch { return moduleUnavailable(503); }
+  } catch (error) { reportError("obs/stickers/current", error); return moduleUnavailable(503); }
 }

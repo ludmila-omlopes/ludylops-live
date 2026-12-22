@@ -3,11 +3,13 @@ import { isTrustedAppMutationRequest, requireApiSession } from "@/lib/api";
 import { getCreatorAreaBySlug } from "./service";
 import { RedemptionAccessError, RedemptionConflictError } from "./redemptions";
 import { purchaseCreatorItem, saveCreatorCatalog } from "./redemptions.server";
+import { reportError } from "@/lib/observability/report-error";
 export const redemptionReply = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 export function redemptionFailure(error: unknown) {
   if (error instanceof RedemptionAccessError) return redemptionReply({ ok: false, error: "Resgates indisponíveis para esta comunidade." }, 403);
   if (error instanceof RedemptionConflictError) return redemptionReply({ ok: false, error: error.message }, 409);
   if (error instanceof ZodError || error instanceof SyntaxError) return redemptionReply({ ok: false, error: "Confira os dados do resgate." }, 400);
+  reportError("redemptions-api", error);
   return redemptionReply({ ok: false, error: "Não foi possível acessar os resgates agora. Tente novamente mais tarde." }, 503);
 }
 export async function creatorRedemptionRequest(request: Request, target: { id: string } | { slug: string }) {

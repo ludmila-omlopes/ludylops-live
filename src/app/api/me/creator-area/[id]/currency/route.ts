@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { isTrustedAppMutationRequest, requireApiSession } from "@/lib/api";
 import { CurrencyAccessError, getOwnedCurrency, updateOwnedCurrency } from "@/lib/creators/currency.server";
+import { reportError } from "@/lib/observability/report-error";
 
 type Context = { params: Promise<{ id: string }> };
 const reply = (body: unknown, status = 200) => Response.json(body, {
@@ -9,6 +10,7 @@ const reply = (body: unknown, status = 200) => Response.json(body, {
 function failure(error: unknown) {
   if (error instanceof CurrencyAccessError) return reply({ ok: false, error: error.message }, 404);
   if (error instanceof ZodError) return reply({ ok: false, error: "Informe um nome de moeda válido, com até 32 caracteres." }, 400);
+  reportError("me/creator-area/[id]/currency", error);
   return reply({ ok: false, error: "Não foi possível acessar a moeda agora. Tente novamente mais tarde." }, 503);
 }
 

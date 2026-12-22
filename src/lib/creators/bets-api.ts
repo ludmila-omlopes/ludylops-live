@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { actOnCommunityBet, CommunityBetAccessError, CommunityBetConflictError, createCommunityBet, listOwnedCommunityBets, placeCommunityBet } from "./bets.server";
 import { CurrencySpendError, CurrencyUnavailableError } from "./community-boosts.server";
 import { communityOwnerContext, communityReply as reply, communityViewerContext } from "./community-api";
+import { reportError } from "@/lib/observability/report-error";
 
 const unavailable = "Apostas indisponíveis nesta comunidade.";
 const betsModule = { key: "bets", operation: "bets", unavailable, signIn: "Entre para apostar." } as const;
@@ -13,6 +14,7 @@ function failure(error: unknown) {
   if (error instanceof CommunityBetConflictError) return reply({ ok: false, error: error.message }, 409);
   if (error instanceof ZodError) return reply({ ok: false, error: error.issues[0]?.message ?? "Confira os dados da aposta." }, 400);
   if (error instanceof SyntaxError) return reply({ ok: false, error: "Confira os dados da aposta." }, 400);
+  reportError("bets-api", error);
   return reply({ ok: false, error: "Não foi possível acessar as apostas agora. Tente novamente mais tarde." }, 503);
 }
 

@@ -1,6 +1,7 @@
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { receiveSuperSticker } from "@/lib/streamerbot/stickers";
 import { superStickerSchema } from "@/lib/youtube-stickers";
+import { reportError } from "@/lib/observability/report-error";
 
 export async function POST(request: Request) {
   const auth = await authenticateStreamerbotRequest(request);
@@ -13,7 +14,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ ok: false, error: "invalid_payload" }, { status: 400 });
   try {
     return Response.json({ ok: true, data: await receiveSuperSticker(auth, parsed.data) }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (error) {
+    reportError("internal/streamerbot/stickers", error);
     return Response.json({ ok: false, error: "sticker_storage_unavailable" }, { status: 503 });
   }
 }

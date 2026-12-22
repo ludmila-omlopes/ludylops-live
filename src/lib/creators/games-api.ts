@@ -17,6 +17,7 @@ import {
   voteCommunityGame,
   type CommunityGameDetails,
 } from "./games.server";
+import { reportError } from "@/lib/observability/report-error";
 
 const unavailable = "Jogos indisponíveis para esta comunidade.";
 const gamesModule = { key: "game_suggestions", operation: "games", unavailable } as const;
@@ -27,6 +28,7 @@ function failure(error: unknown) {
   if (error instanceof CommunityGameConflictError) return reply({ ok: false, error: error.message }, 409);
   if (error instanceof ZodError) return reply({ ok: false, error: error.issues[0]?.message ?? "Confira os dados do jogo." }, 400);
   if (error instanceof SyntaxError) return reply({ ok: false, error: "Confira os dados do jogo." }, 400);
+  reportError("games-api", error);
   return reply({ ok: false, error: "Não foi possível acessar os jogos agora. Tente novamente mais tarde." }, 503);
 }
 
@@ -39,7 +41,8 @@ export async function searchCommunityGamesRequest(request: Request, creatorSlug:
     if (query.length < 2) return reply({ ok: true, data: [] });
     if (!isIgdbConfigured()) return reply({ ok: false, error: "A busca de jogos está indisponível agora. Digite o nome do jogo." }, 503);
     return reply({ ok: true, data: await searchIgdbGames(query.slice(0, 120)) });
-  } catch {
+  } catch (error) {
+    reportError("games-api", error);
     return reply({ ok: false, error: "A busca de jogos está indisponível agora. Digite o nome do jogo." }, 503);
   }
 }
@@ -59,7 +62,7 @@ export async function suggestCommunityGameRequest(request: Request, creatorSlug:
     const input = communityGameInputSchema.parse(await request.json());
     let details: CommunityGameDetails | null;
     try { details = await resolveDetails(input); }
-    catch { return reply({ ok: false, error: "Não foi possível consultar esse jogo agora. Tente novamente mais tarde." }, 503); }
+    catch (error) { reportError("games-api", error); return reply({ ok: false, error: "Não foi possível consultar esse jogo agora. Tente novamente mais tarde." }, 503); }
     if (!details) return reply({ ok: false, error: "Não encontramos esse jogo. Busque de novo ou digite o nome." }, 400);
     // Play time is a nice extra; a slow or failed lookup never blocks the suggestion.
     const howLongToBeat = await resolveHowLongToBeatGame(details.name, details.platforms[0] ?? null)

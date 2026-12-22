@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { isTrustedAppMutationRequest, requireApiSession } from "@/lib/api";
 import { createOwnedQuote, listOwnedQuotes, QuoteManagementAccessError, QuoteManagementConflictError, updateOwnedQuote } from "@/lib/creators/quote-management.server";
+import { reportError } from "@/lib/observability/report-error";
 
 type Context = { params: Promise<{ id: string }> };
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -8,6 +9,7 @@ function failure(error: unknown) {
   if (error instanceof QuoteManagementAccessError) return reply({ ok: false, error: "Frases indisponíveis para esta comunidade." }, 404);
   if (error instanceof QuoteManagementConflictError) return reply({ ok: false, error: "A frase mudou desde a última consulta. Atualize as frases antes de tentar novamente." }, 409);
   if (error instanceof ZodError || error instanceof SyntaxError) return reply({ ok: false, error: "Confira os dados. A frase deve ter de 1 a 500 caracteres." }, 400);
+  reportError("me/creator-area/[id]/quotes", error);
   return reply({ ok: false, error: "Não foi possível acessar as frases agora. Tente novamente mais tarde." }, 503);
 }
 export async function GET(request: Request, { params }: Context) {
