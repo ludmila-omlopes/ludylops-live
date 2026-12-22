@@ -8,7 +8,7 @@ vi.mock("@/lib/env", () => ({
   env: { STREAMERBOT_SHARED_SECRET: "flow-streamerbot-secret", BRIDGE_SHARED_SECRET: "flow-bridge-secret" },
 }));
 
-import { liveLikeGoals } from "@/lib/db/schema";
+import { liveLikeGoals, pointLedger } from "@/lib/db/schema";
 import { openEmbeddedDatabase } from "@/test-support/flow-database";
 import { pipetzFlows } from "@/test-support/pipetz-flows";
 
@@ -49,6 +49,14 @@ describe("pipetz flows, from the request to the database", { timeout: 30_000 }, 
       const again = await flows.event({ eventType: "channel_subscription", viewerExternalId: "UC-ana" });
       expect(again.body.data).toMatchObject({ ignoredReason: "subscription_already_rewarded" });
       expect(await flows.statement(viewer)).toEqual(["channel_subscription 2000"]);
+    });
+
+    it("credits nothing when the statement line cannot be saved", async () => {
+      const viewer = await flows.viewer("ana", 10);
+      await database.db.insert(pointLedger).values({ id: "ocupado", viewerId: await flows.viewer("bia"), kind: "manual_adjustment", amount: 0, source: "teste", externalEventId: "evento-1" });
+      const reply = await flows.event({ eventId: "evento-1", eventType: "presence_tick", viewerExternalId: "UC-ana", amount: 5 });
+      expect(reply.body.ok).toBe(false);
+      expect(await flows.balance(viewer)).toBe(10);
     });
 
     it("pays a like goal once per live, only to who was there", async () => {
