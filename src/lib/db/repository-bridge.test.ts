@@ -44,7 +44,7 @@ function createBridgeDb({
 } = {}) {
   const updateQueue = [...updateRows];
   const selectQueue = [...selectRows];
-  const balanceUpdateWhere = vi.fn(async () => undefined);
+  const balanceUpdateWhere = vi.fn(() => ({ returning: async () => [{ viewerId: "viewer-1" }] }));
   const ledgerInsertValues = vi.fn(async () => undefined);
 
   const updateBuilder = (table: unknown) => ({

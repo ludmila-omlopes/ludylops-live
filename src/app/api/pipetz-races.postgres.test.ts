@@ -10,6 +10,7 @@ vi.mock("@/lib/env", () => ({
 
 import { isNull } from "drizzle-orm";
 import { cancelBet, lockBet, placeBet, resolveBet } from "@/lib/db/repository";
+import { movePipetzWallet } from "@/lib/db/pipetz-wallet";
 import { betEntries } from "@/lib/db/schema";
 import { openPostgresDatabase } from "@/test-support/flow-database";
 import { pipetzFlows } from "@/test-support/pipetz-flows";
@@ -35,6 +36,22 @@ describe.skipIf(!url)("pipetz under simultaneous requests on PostgreSQL", { time
     await flows.viewer("ana");
     await repeat(6, () => flows.event({ eventId: "repetido", eventType: "presence_tick", viewerExternalId: "UC-ana", amount: 5 }));
     expect(await flows.balance("ana")).toBe(5);
+  });
+
+  it("pays the subscription bonus once when two notices arrive together", async () => {
+    await flows.viewer("ana");
+    await repeat(6, () => flows.event({ eventType: "channel_subscription", viewerExternalId: "UC-ana" }));
+    expect(await flows.statement("ana")).toEqual(["channel_subscription 2000"]);
+  });
+
+  it("loses nothing credited while two accounts are being joined", async () => {
+    await flows.viewer("antiga", 100); await flows.viewer("atual", 50);
+    await Promise.all([
+      ...Array.from({ length: 5 }, () => flows.event({ eventType: "presence_tick", viewerExternalId: "UC-antiga", amount: 5 })),
+      database.db.transaction((tx) => movePipetzWallet(tx, "antiga", "atual")),
+      ...Array.from({ length: 5 }, () => flows.event({ eventType: "presence_tick", viewerExternalId: "UC-atual", amount: 5 })),
+    ]);
+    expect(await flows.balance("antiga") + await flows.balance("atual")).toBe(200);
   });
 
   it("never spends the same pipetz twice", async () => {
