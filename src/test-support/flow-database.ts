@@ -33,6 +33,12 @@ export async function openPostgresDatabase(url: string): Promise<OpenDatabase> {
   const pool = new Pool({ connectionString: parsed.toString(), max: 10 });
   const close = async () => {
     await pool.end();
+    // The pool returns before the server drops its connections, and killing them surfaces as uncaught errors.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const { rows } = await admin.query("SELECT 1 FROM pg_stat_activity WHERE datname = $1", [name]);
+      if (!rows.length) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
     await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
     await admin.end();
   };
