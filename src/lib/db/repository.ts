@@ -18,6 +18,15 @@ import {
 } from "@/lib/bets/service";
 import { getDb } from "@/lib/db/client";
 import {
+  adjustPipetz,
+  deletePipetzWallet,
+  lockPipetzWallet,
+  movePipetzWallet,
+  openPipetzWallet,
+  refundPipetz,
+  spendPipetz,
+} from "@/lib/db/pipetz-wallet";
+import {
   betEntries,
   betOptions,
   bets,
@@ -1659,12 +1668,10 @@ async function mergeViewerIntoTarget(input: {
 
   return db.transaction(async (tx) => {
     await lockEconomyIdentity(tx, true);
-    const [sourceViewer, targetViewer, sourceBalance, targetBalance, sourceOwnerLink, targetOwnerLink] =
+    const [sourceViewer, targetViewer, sourceOwnerLink, targetOwnerLink] =
       await Promise.all([
         tx.select().from(users).where(eq(users.id, input.sourceViewerId)).limit(1),
         tx.select().from(users).where(eq(users.id, input.targetViewerId)).limit(1),
-        tx.select().from(viewerBalances).where(eq(viewerBalances.viewerId, input.sourceViewerId)).limit(1),
-        tx.select().from(viewerBalances).where(eq(viewerBalances.viewerId, input.targetViewerId)).limit(1),
         tx
           .select()
           .from(googleAccountViewers)
@@ -1702,7 +1709,6 @@ async function mergeViewerIntoTarget(input: {
     }
 
     await mergeCreatorEconomies(tx, input.sourceViewerId, input.targetViewerId);
-    await tx.update(pointLedger).set({ viewerId: input.targetViewerId }).where(eq(pointLedger.viewerId, input.sourceViewerId));
     await tx.update(redemptions).set({ viewerId: input.targetViewerId }).where(eq(redemptions.viewerId, input.sourceViewerId));
     await tx.update(betEntries).set({ viewerId: input.targetViewerId }).where(eq(betEntries.viewerId, input.sourceViewerId));
     // Game, video and creator suggestions, free votes and community ownership, for every creator.
@@ -1723,30 +1729,9 @@ async function mergeViewerIntoTarget(input: {
       await tx.delete(googleAccountViewers).where(eq(googleAccountViewers.viewerId, input.sourceViewerId));
     }
 
-    if (targetBalance[0]) {
-      await tx
-        .update(viewerBalances)
-        .set({
-          currentBalance: (targetBalance[0].currentBalance ?? 0) + (sourceBalance[0]?.currentBalance ?? 0),
-          lifetimeEarned: (targetBalance[0].lifetimeEarned ?? 0) + (sourceBalance[0]?.lifetimeEarned ?? 0),
-          lifetimeSpent: (targetBalance[0].lifetimeSpent ?? 0) + (sourceBalance[0]?.lifetimeSpent ?? 0),
-          lastSyncedAt:
-            sourceBalance[0] && sourceBalance[0].lastSyncedAt > targetBalance[0].lastSyncedAt
-              ? sourceBalance[0].lastSyncedAt
-              : targetBalance[0].lastSyncedAt,
-        })
-        .where(eq(viewerBalances.viewerId, input.targetViewerId));
-    } else if (sourceBalance[0]) {
-      await tx.insert(viewerBalances).values({
-        viewerId: input.targetViewerId,
-        currentBalance: sourceBalance[0].currentBalance,
-        lifetimeEarned: sourceBalance[0].lifetimeEarned,
-        lifetimeSpent: sourceBalance[0].lifetimeSpent,
-        lastSyncedAt: sourceBalance[0].lastSyncedAt,
-      });
-    }
-
-    await tx.delete(viewerBalances).where(eq(viewerBalances.viewerId, input.sourceViewerId));
+    // After the bets, in the same order a payout takes them, so the two never block each other.
+    await movePipetzWallet(tx, input.sourceViewerId, input.targetViewerId);
+    await deletePipetzWallet(tx, input.sourceViewerId);
     await tx.delete(users).where(eq(users.id, input.sourceViewerId));
 
     return { merged: true, transferredOwnerLink };
@@ -2816,29 +2801,19 @@ async function refundQueuedQuoteOverlay(
   }
 
   await db.transaction(async (tx) => {
-    await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} + ${queueEntry.cost}`,
-        lifetimeSpent: sql`greatest(${viewerBalances.lifetimeSpent} - ${queueEntry.cost}, 0)`,
-        lastSyncedAt: new Date(),
-      })
-      .where(eq(viewerBalances.viewerId, queueEntry.requestedByViewerId));
-
-    await tx.insert(pointLedger).values({
+    await refundPipetz(tx, {
       creatorId,
-      id: randomUUID(),
       viewerId: queueEntry.requestedByViewerId,
       kind: "quote_overlay_debit",
       amount: queueEntry.cost,
       source: queueEntry.source,
-      externalEventId: null,
       metadata: {
         queueId: queueEntry.id,
         quoteNumber: queueEntry.quoteNumber,
         refundReason: reason,
       },
       createdAt: new Date(),
+      undoSpending: true,
     });
   });
 }
@@ -2945,33 +2920,12 @@ async function enqueueQuoteOverlay(context: CreatorContext, input: {
       throw new Error("quote_overlay_queue_full");
     }
 
-    const debitedBalances = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${input.cost}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${input.cost}`,
-        lastSyncedAt: new Date(queued.queuedAt),
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewer.id),
-          gte(viewerBalances.currentBalance, input.cost),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-
-    if (debitedBalances.length === 0) {
-      throw new Error("saldo_insuficiente");
-    }
-
-    await tx.insert(pointLedger).values({
+    await spendPipetz(tx, {
       creatorId,
-      id: randomUUID(),
       viewerId: input.viewer.id,
       kind: "quote_overlay_debit",
-      amount: -input.cost,
+      amount: input.cost,
       source: input.source,
-      externalEventId: null,
       metadata: {
         queueId: queued.id,
         quoteNumber: input.quote.quoteNumber,
@@ -2980,6 +2934,7 @@ async function enqueueQuoteOverlay(context: CreatorContext, input: {
       },
       createdAt: new Date(queued.queuedAt),
     });
+
 
     const [created] = await tx
       .insert(quoteOverlayQueue)
@@ -3105,33 +3060,12 @@ async function activateQuoteOverlay(context: CreatorContext, input: {
     }
 
     if (shouldDebit) {
-      const debitedBalances = await tx
-        .update(viewerBalances)
-        .set({
-          currentBalance: sql`${viewerBalances.currentBalance} - ${cost}`,
-          lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${cost}`,
-          lastSyncedAt: new Date(overlay.activatedAt),
-        })
-        .where(
-          and(
-            eq(viewerBalances.viewerId, input.viewer.id),
-            gte(viewerBalances.currentBalance, cost),
-          ),
-        )
-        .returning({ viewerId: viewerBalances.viewerId });
-
-      if (debitedBalances.length === 0) {
-        throw new Error("saldo_insuficiente");
-      }
-
-      await tx.insert(pointLedger).values({
+      await spendPipetz(tx, {
       creatorId,
-        id: randomUUID(),
         viewerId: input.viewer.id,
         kind: "quote_overlay_debit",
-        amount: -cost,
+        amount: cost,
         source: input.source,
-        externalEventId: null,
         metadata: {
           overlayId: overlay.overlayId,
           queueId: input.queueId ?? null,
@@ -3140,6 +3074,7 @@ async function activateQuoteOverlay(context: CreatorContext, input: {
         },
         createdAt: new Date(overlay.activatedAt),
       });
+
     }
 
     await tx
@@ -4630,52 +4565,7 @@ async function transferViewerBalanceToUnifiedViewer(input: {
 
   await db.transaction(async (tx) => {
     await mergeCreatorEconomies(tx, input.sourceViewerId, input.targetViewerId, true);
-    const [sourceBalance, targetBalance] = await Promise.all([
-      tx.select().from(viewerBalances).where(eq(viewerBalances.viewerId, input.sourceViewerId)).limit(1),
-      tx.select().from(viewerBalances).where(eq(viewerBalances.viewerId, input.targetViewerId)).limit(1),
-    ]);
-
-    if (!sourceBalance[0]) {
-      return;
-    }
-
-    if (targetBalance[0]) {
-      await tx
-        .update(viewerBalances)
-        .set({
-          currentBalance: (targetBalance[0].currentBalance ?? 0) + (sourceBalance[0].currentBalance ?? 0),
-          lifetimeEarned: (targetBalance[0].lifetimeEarned ?? 0) + (sourceBalance[0].lifetimeEarned ?? 0),
-          lifetimeSpent: (targetBalance[0].lifetimeSpent ?? 0) + (sourceBalance[0].lifetimeSpent ?? 0),
-          lastSyncedAt:
-            sourceBalance[0].lastSyncedAt > targetBalance[0].lastSyncedAt
-              ? sourceBalance[0].lastSyncedAt
-              : targetBalance[0].lastSyncedAt,
-        })
-        .where(eq(viewerBalances.viewerId, input.targetViewerId));
-    } else {
-      await tx.insert(viewerBalances).values({
-        viewerId: input.targetViewerId,
-        currentBalance: sourceBalance[0].currentBalance,
-        lifetimeEarned: sourceBalance[0].lifetimeEarned,
-        lifetimeSpent: sourceBalance[0].lifetimeSpent,
-        lastSyncedAt: sourceBalance[0].lastSyncedAt,
-      });
-    }
-
-    await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: 0,
-        lifetimeEarned: 0,
-        lifetimeSpent: 0,
-        lastSyncedAt: new Date(),
-      })
-      .where(eq(viewerBalances.viewerId, input.sourceViewerId));
-
-    await tx
-      .update(pointLedger)
-      .set({ viewerId: input.targetViewerId })
-      .where(eq(pointLedger.viewerId, input.sourceViewerId));
+    await movePipetzWallet(tx, input.sourceViewerId, input.targetViewerId);
   });
 }
 
@@ -4762,7 +4652,7 @@ async function pruneSyntheticViewersForGoogleAccount(googleAccountId: string, pr
       ]);
       if (balance.length || entry.length || redirect.length) return;
       await tx.delete(googleAccountViewers).where(eq(googleAccountViewers.viewerId, viewerId));
-      await tx.delete(viewerBalances).where(eq(viewerBalances.viewerId, viewerId));
+      await deletePipetzWallet(tx, viewerId);
       await tx.delete(users).where(eq(users.id, viewerId));
     });
   }
@@ -5487,13 +5377,7 @@ export async function ensureViewerFromSession(input: SessionBootstrapInput) {
         createdAt: new Date(viewer.createdAt),
       });
 
-      await db.insert(viewerBalances).values({
-        viewerId: viewer.id,
-        currentBalance: 0,
-        lifetimeEarned: 0,
-        lifetimeSpent: 0,
-        lastSyncedAt: new Date(),
-      });
+      await openPipetzWallet(db, viewer.id);
     }
 
     await db
@@ -5570,13 +5454,7 @@ export async function ensureViewerFromSession(input: SessionBootstrapInput) {
       createdAt: new Date(preferredViewer.createdAt),
     });
 
-    await db.insert(viewerBalances).values({
-      viewerId: preferredViewer.id,
-      currentBalance: 0,
-      lifetimeEarned: 0,
-      lifetimeSpent: 0,
-      lastSyncedAt: new Date(),
-    });
+    await openPipetzWallet(db, preferredViewer.id);
   }
 
   await db
@@ -6694,23 +6572,14 @@ export async function createGameSuggestion(input: {
       throw new Error("suggestion_already_exists");
     }
 
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${creationCost}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${creationCost}`,
-        lastSyncedAt: createdAt,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, creationCost),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "game_suggestion_creation",
+      amount: creationCost,
+      source,
+      metadata: { suggestionId, slug, cost: creationCost },
+      createdAt,
+    });
 
     await tx.insert(gameSuggestions).values({
       id: suggestionId,
@@ -6733,17 +6602,6 @@ export async function createGameSuggestion(input: {
       totalVotes: 0,
       createdAt,
       updatedAt: createdAt,
-    });
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "game_suggestion_creation",
-      amount: -creationCost,
-      source,
-      externalEventId: null,
-      metadata: { suggestionId, slug, cost: creationCost },
-      createdAt,
     });
   });
 
@@ -6857,23 +6715,14 @@ export async function boostGameSuggestion(input: {
     }
 
     const now = new Date();
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${input.amount}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${input.amount}`,
-        lastSyncedAt: now,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, input.amount),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "game_suggestion_boost",
+      amount: input.amount,
+      source: input.source,
+      metadata: { suggestionId: input.suggestionId },
+      createdAt: now,
+    });
 
     await tx.insert(gameSuggestionBoosts).values({
       id: randomUUID(),
@@ -6891,17 +6740,6 @@ export async function boostGameSuggestion(input: {
         updatedAt: now,
       })
       .where(and(eq(gameSuggestions.creatorId, DEFAULT_CREATOR_ID), eq(gameSuggestions.id, input.suggestionId)));
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "game_suggestion_boost",
-      amount: -input.amount,
-      source: input.source,
-      externalEventId: null,
-      metadata: { suggestionId: input.suggestionId },
-      createdAt: now,
-    });
   });
 
   const updated = (await listGameSuggestions(input.viewerId)).find((entry) => entry.id === input.suggestionId);
@@ -7147,23 +6985,14 @@ export async function createCreatorSuggestion(input: {
       throw new Error("suggestion_already_exists");
     }
 
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${creationCost}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${creationCost}`,
-        lastSyncedAt: createdAt,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, creationCost),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "creator_suggestion_creation",
+      amount: creationCost,
+      source,
+      metadata: { suggestionId, slug, channelUrl, cost: creationCost },
+      createdAt,
+    });
 
     await tx.insert(creatorSuggestions).values({
       id: suggestionId,
@@ -7179,17 +7008,6 @@ export async function createCreatorSuggestion(input: {
       totalVotes: 0,
       createdAt,
       updatedAt: createdAt,
-    });
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "creator_suggestion_creation",
-      amount: -creationCost,
-      source,
-      externalEventId: null,
-      metadata: { suggestionId, slug, channelUrl, cost: creationCost },
-      createdAt,
     });
   });
 
@@ -7507,23 +7325,14 @@ export async function boostCreatorSuggestion(input: {
     }
 
     const now = new Date();
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${input.amount}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${input.amount}`,
-        lastSyncedAt: now,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, input.amount),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "creator_suggestion_boost",
+      amount: input.amount,
+      source: input.source,
+      metadata: { suggestionId: input.suggestionId },
+      createdAt: now,
+    });
 
     await tx.insert(creatorSuggestionBoosts).values({
       id: randomUUID(),
@@ -7541,17 +7350,6 @@ export async function boostCreatorSuggestion(input: {
         updatedAt: now,
       })
       .where(and(eq(creatorSuggestions.creatorId, DEFAULT_CREATOR_ID), eq(creatorSuggestions.id, input.suggestionId)));
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "creator_suggestion_boost",
-      amount: -input.amount,
-      source: input.source,
-      externalEventId: null,
-      metadata: { suggestionId: input.suggestionId },
-      createdAt: now,
-    });
   });
 
   const updated = (await listCreatorSuggestions(input.viewerId)).find((entry) => entry.id === input.suggestionId);
@@ -7649,23 +7447,14 @@ export async function createVideoSuggestion(input: {
       throw new Error("suggestion_already_exists");
     }
 
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${creationCost}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${creationCost}`,
-        lastSyncedAt: createdAt,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, creationCost),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "video_suggestion_creation",
+      amount: creationCost,
+      source,
+      metadata: { suggestionId, youtubeVideoId, cost: creationCost },
+      createdAt,
+    });
 
     await tx.insert(videoSuggestions).values({
       id: suggestionId,
@@ -7681,17 +7470,6 @@ export async function createVideoSuggestion(input: {
       totalVotes: 0,
       createdAt,
       updatedAt: createdAt,
-    });
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "video_suggestion_creation",
-      amount: -creationCost,
-      source,
-      externalEventId: null,
-      metadata: { suggestionId, youtubeVideoId, cost: creationCost },
-      createdAt,
     });
   });
 
@@ -7783,23 +7561,14 @@ export async function boostVideoSuggestion(input: {
     }
 
     const now = new Date();
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${input.amount}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${input.amount}`,
-        lastSyncedAt: now,
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, input.viewerId),
-          gte(viewerBalances.currentBalance, input.amount),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: input.viewerId,
+      kind: "video_suggestion_boost",
+      amount: input.amount,
+      source: input.source,
+      metadata: { suggestionId: input.suggestionId },
+      createdAt: now,
+    });
 
     await tx.insert(videoSuggestionBoosts).values({
       id: randomUUID(),
@@ -7817,17 +7586,6 @@ export async function boostVideoSuggestion(input: {
         updatedAt: now,
       })
       .where(and(eq(videoSuggestions.creatorId, DEFAULT_CREATOR_ID), eq(videoSuggestions.id, input.suggestionId)));
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: input.viewerId,
-      kind: "video_suggestion_boost",
-      amount: -input.amount,
-      source: input.source,
-      externalEventId: null,
-      metadata: { suggestionId: input.suggestionId },
-      createdAt: now,
-    });
   });
 
   const updated = (await listVideoSuggestions(input.viewerId)).find((entry) => entry.id === input.suggestionId);
@@ -8032,13 +7790,7 @@ export async function ensureViewerFromStreamerbotIdentity(input: {
       createdAt: new Date(viewer.createdAt),
     });
 
-    if (input.initializeBalance !== false) await db.insert(viewerBalances).values({
-      viewerId: viewer.id,
-      currentBalance: 0,
-      lifetimeEarned: 0,
-      lifetimeSpent: 0,
-      lastSyncedAt: new Date(),
-    });
+    if (input.initializeBalance !== false) await openPipetzWallet(db, viewer.id);
 
     return viewer;
   }
@@ -8340,24 +8092,13 @@ async function placeBetForViewer(input: {
       }
     }
 
-    const debitedBalances = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${input.amount}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${input.amount}`,
-        lastSyncedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, dashboard.viewer.id),
-          gte(viewerBalances.currentBalance, input.amount),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-
-    if (debitedBalances.length === 0) {
-      throw new Error("saldo_insuficiente");
-    }
+    await spendPipetz(tx, {
+      viewerId: dashboard.viewer.id,
+      kind: "bet_debit",
+      amount: input.amount,
+      source: input.source,
+      metadata: { betId: input.betId, optionId: resolvedOption.id },
+    });
 
     await tx
       .update(betOptions)
@@ -8365,16 +8106,6 @@ async function placeBetForViewer(input: {
         poolAmount: sql`${betOptions.poolAmount} + ${input.amount}`,
       })
       .where(eq(betOptions.id, resolvedOption.id));
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: dashboard.viewer.id,
-      kind: "bet_debit",
-      amount: -input.amount,
-      source: input.source,
-      externalEventId: null,
-      metadata: { betId: input.betId, optionId: resolvedOption.id },
-    });
   });
 
   if (!persistedEntry || !persistedOption) {
@@ -9125,16 +8856,7 @@ export async function lockBet(betId: string) {
           createdAt: new Date(houseViewer.createdAt),
         })
         .onConflictDoNothing();
-      await tx
-        .insert(viewerBalances)
-        .values({
-          viewerId: houseViewer.id,
-          currentBalance: 0,
-          lifetimeEarned: 0,
-          lifetimeSpent: 0,
-          lastSyncedAt: new Date(),
-        })
-        .onConflictDoNothing();
+      await openPipetzWallet(tx, houseViewer.id);
       const [insertedEntry] = await tx
         .insert(betEntries)
         .values({
@@ -9302,21 +9024,11 @@ export async function resolveBet({
           })
           .where(eq(betEntries.id, entry.id));
 
-        await tx
-          .update(viewerBalances)
-          .set({
-            currentBalance: sql`${viewerBalances.currentBalance} + ${entry.amount}`,
-            lastSyncedAt: settledAt,
-          })
-          .where(eq(viewerBalances.viewerId, entry.viewerId));
-
-        await tx.insert(pointLedger).values({
-          id: randomUUID(),
+        await refundPipetz(tx, {
           viewerId: entry.viewerId,
           kind: "bet_refund",
           amount: entry.amount,
           source: "admin",
-          externalEventId: null,
           metadata: { betId, optionId: entry.optionId, winningOptionId },
         });
         continue;
@@ -9334,22 +9046,11 @@ export async function resolveBet({
         .where(eq(betEntries.id, entry.id));
 
       if (payout > 0) {
-        await tx
-          .update(viewerBalances)
-          .set({
-            currentBalance: sql`${viewerBalances.currentBalance} + ${payout}`,
-            lifetimeEarned: sql`${viewerBalances.lifetimeEarned} + ${payout}`,
-            lastSyncedAt: settledAt,
-          })
-          .where(eq(viewerBalances.viewerId, entry.viewerId));
-
-        await tx.insert(pointLedger).values({
-          id: randomUUID(),
+        await adjustPipetz(tx, {
           viewerId: entry.viewerId,
           kind: "bet_payout",
           amount: payout,
           source: "admin",
-          externalEventId: null,
           metadata: { betId, optionId: entry.optionId },
         });
       }
@@ -9433,21 +9134,11 @@ export async function cancelBet(betId: string) {
         })
         .where(eq(betEntries.id, entry.id));
 
-      await tx
-        .update(viewerBalances)
-        .set({
-          currentBalance: sql`${viewerBalances.currentBalance} + ${entry.amount}`,
-          lastSyncedAt: refundedAt,
-        })
-        .where(eq(viewerBalances.viewerId, entry.viewerId));
-
-      await tx.insert(pointLedger).values({
-        id: randomUUID(),
+      await refundPipetz(tx, {
         viewerId: entry.viewerId,
         kind: "bet_refund",
         amount: entry.amount,
         source: "admin",
-        externalEventId: null,
         metadata: { betId, optionId: entry.optionId },
       });
     }
@@ -9612,34 +9303,14 @@ export async function redeemItem({
       queuedAt: new Date(redemption.queuedAt),
     });
 
-    const [debited] = await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} - ${item.cost}`,
-        lifetimeSpent: sql`${viewerBalances.lifetimeSpent} + ${item.cost}`,
-        lastSyncedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(viewerBalances.viewerId, dashboard.viewer.id),
-          gte(viewerBalances.currentBalance, item.cost),
-        ),
-      )
-      .returning({ viewerId: viewerBalances.viewerId });
-
-    if (!debited) {
-      throw new Error("saldo_insuficiente");
-    }
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
+    await spendPipetz(tx, {
       viewerId: dashboard.viewer.id,
       kind: "redemption_debit",
-      amount: -item.cost,
+      amount: item.cost,
       source,
-      externalEventId: null,
       metadata: { itemId },
     });
+
 
     if (item.stock !== null) {
       const [stocked] = await tx
@@ -10333,35 +10004,13 @@ export async function adjustViewerBalance({
     throw new Error("viewer_not_found");
   }
 
-  const updated = await db
-    .update(viewerBalances)
-    .set({
-      currentBalance: sql`${viewerBalances.currentBalance} + ${amount}`,
-      lifetimeEarned: amount > 0 ? sql`${viewerBalances.lifetimeEarned} + ${amount}` : viewerBalances.lifetimeEarned,
-      lifetimeSpent: amount < 0 ? sql`${viewerBalances.lifetimeSpent} + ${Math.abs(amount)}` : viewerBalances.lifetimeSpent,
-      lastSyncedAt: new Date(),
-    })
-    .where(eq(viewerBalances.viewerId, viewerId))
-    .returning({ viewerId: viewerBalances.viewerId });
-
-  if (updated.length === 0) {
-    await db.insert(viewerBalances).values({
-      viewerId,
-      currentBalance: amount,
-      lifetimeEarned: amount > 0 ? amount : 0,
-      lifetimeSpent: amount < 0 ? Math.abs(amount) : 0,
-    });
-  }
-
-  await db.insert(pointLedger).values({
-    id: randomUUID(),
+  await db.transaction((tx) => adjustPipetz(tx, {
     viewerId,
     kind,
     amount,
     source,
-    externalEventId: null,
     metadata: { reason },
-  });
+  }));
 }
 
 export async function getBridgeStatus() {
@@ -10655,16 +10304,7 @@ export async function ingestStreamerbotEvent(input: {
         }
 
         for (const viewerId of presentViewerIds) {
-          await tx
-            .update(viewerBalances)
-            .set({
-              currentBalance: sql`${viewerBalances.currentBalance} + ${goal.rewardAmount}`,
-              lifetimeEarned: sql`${viewerBalances.lifetimeEarned} + ${goal.rewardAmount}`,
-              lastSyncedAt: new Date(),
-            })
-            .where(eq(viewerBalances.viewerId, viewerId));
-          await tx.insert(pointLedger).values({
-            id: randomUUID(),
+          await adjustPipetz(tx, {
             viewerId,
             kind: "like_goal_reward",
             amount: goal.rewardAmount,
@@ -10722,12 +10362,7 @@ export async function ingestStreamerbotEvent(input: {
         isLinked: false,
         excludeFromRanking: false,
       });
-      await db.insert(viewerBalances).values({
-        viewerId: newId,
-        currentBalance: 0,
-        lifetimeEarned: 0,
-        lifetimeSpent: 0,
-      });
+      await openPipetzWallet(db, newId);
       viewerCreated = true;
       [viewer] = await db.select().from(users).where(eq(users.id, newId)).limit(1);
     } else {
@@ -10752,71 +10387,56 @@ export async function ingestStreamerbotEvent(input: {
     const creditedViewer = await resolveUnifiedViewerForLinkedChannel(serializedViewer);
     // A shared identity may have been created by another community's quote command,
     // which deliberately does not initialize the default creator's economy.
-    await db.insert(viewerBalances).values({
-      viewerId: creditedViewer.id,
-      currentBalance: 0,
-      lifetimeEarned: 0,
-      lifetimeSpent: 0,
-    }).onConflictDoNothing({ target: viewerBalances.viewerId });
-    if (input.eventType === "channel_subscription") {
-      const [existingSubscriptionReward] = await db
-        .select()
-        .from(pointLedger)
-        .where(
-          and(
-            eq(pointLedger.viewerId, creditedViewer.id),
-            eq(pointLedger.kind, "channel_subscription"),
-          ),
-        )
-        .limit(1);
-      if (existingSubscriptionReward) {
-        return {
-          mode: "database" as const,
-          deduped: false,
-          eventLogInserted: true,
-          viewerCreated,
-          balanceUpdated: false,
-          ledgerInserted: false,
-          linkMatched: false,
-          viewerId: creditedViewer.id,
-          ignoredReason: "subscription_already_rewarded",
-        };
+    const credited = await db.transaction(async (tx) => {
+      await openPipetzWallet(tx, creditedViewer.id);
+      if (input.eventType === "channel_subscription") {
+        // Two notices of the same subscription can arrive together; the second waits here and finds the first.
+        await lockPipetzWallet(tx, creditedViewer.id);
+        const [existingSubscriptionReward] = await tx
+          .select()
+          .from(pointLedger)
+          .where(
+            and(
+              eq(pointLedger.viewerId, creditedViewer.id),
+              eq(pointLedger.kind, "channel_subscription"),
+            ),
+          )
+          .limit(1);
+        if (existingSubscriptionReward) return false;
       }
-    }
 
-    await db
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} + ${eventAmount}`,
-        lifetimeEarned:
-          eventAmount > 0
-            ? sql`${viewerBalances.lifetimeEarned} + ${eventAmount}`
-            : viewerBalances.lifetimeEarned,
-        lifetimeSpent:
-          eventAmount < 0
-            ? sql`${viewerBalances.lifetimeSpent} + ${Math.abs(eventAmount)}`
-            : viewerBalances.lifetimeSpent,
-        lastSyncedAt: new Date(),
-      })
-      .where(eq(viewerBalances.viewerId, creditedViewer.id));
-
-    await db.insert(pointLedger).values({
-      id: randomUUID(),
-      viewerId: creditedViewer.id,
-      kind:
-        input.eventType === "presence_tick"
-          ? "presence_tick"
-          : input.eventType === "chat_bonus"
-            ? "chat_bonus"
-            : input.eventType === "channel_subscription"
-              ? "channel_subscription"
-              : "manual_adjustment",
-      amount: eventAmount,
-      source: input.eventType === "channel_subscription" ? "channel_subscription" : "streamerbot",
-      externalEventId: input.eventId,
-      metadata: input.payload,
-      createdAt: new Date(input.occurredAt),
+      await adjustPipetz(tx, {
+        viewerId: creditedViewer.id,
+        kind:
+          input.eventType === "presence_tick"
+            ? "presence_tick"
+            : input.eventType === "chat_bonus"
+              ? "chat_bonus"
+              : input.eventType === "channel_subscription"
+                ? "channel_subscription"
+                : "manual_adjustment",
+        amount: eventAmount,
+        source: input.eventType === "channel_subscription" ? "channel_subscription" : "streamerbot",
+        externalEventId: input.eventId,
+        metadata: input.payload,
+        createdAt: new Date(input.occurredAt),
+      });
+      return true;
     });
+
+    if (!credited) {
+      return {
+        mode: "database" as const,
+        deduped: false,
+        eventLogInserted: true,
+        viewerCreated,
+        balanceUpdated: false,
+        ledgerInserted: false,
+        linkMatched: false,
+        viewerId: creditedViewer.id,
+        ignoredReason: "subscription_already_rewarded",
+      };
+    }
 
     return {
       mode: "database" as const,
@@ -11101,16 +10721,7 @@ export async function bridgeFail(redemptionId: string, failureReason: string) {
       return;
     }
 
-    await tx
-      .update(viewerBalances)
-      .set({
-        currentBalance: sql`${viewerBalances.currentBalance} + ${redemption.costAtPurchase}`,
-        lastSyncedAt: new Date(),
-      })
-      .where(eq(viewerBalances.viewerId, redemption.viewerId));
-
-    await tx.insert(pointLedger).values({
-      id: randomUUID(),
+    await refundPipetz(tx, {
       viewerId: redemption.viewerId,
       kind: "redemption_refund",
       amount: redemption.costAtPurchase,

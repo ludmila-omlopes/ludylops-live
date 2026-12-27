@@ -537,6 +537,9 @@ function createStreamerbotEventDb({
     insertedEvents,
     insertedLedger,
     db: {
+      async transaction<T>(callback: (tx: unknown) => Promise<T>): Promise<T> {
+        return callback(this);
+      },
       select() {
         return {
           from(table: unknown) {
@@ -591,7 +594,7 @@ function createStreamerbotEventDb({
           return {
             set(values: { currentBalance?: number; lifetimeEarned?: number; lifetimeSpent?: number; lastSyncedAt?: Date }) {
               return {
-                where: async () => {
+                where: () => ({ returning: async () => {
                   if (typeof values.currentBalance === "number") {
                     balanceRows[0]!.currentBalance = values.currentBalance;
                   }
@@ -604,7 +607,8 @@ function createStreamerbotEventDb({
                   if (values.lastSyncedAt) {
                     balanceRows[0]!.lastSyncedAt = values.lastSyncedAt;
                   }
-                },
+                  return [{ viewerId: balanceRows[0]!.viewerId }];
+                } }),
               };
             },
           };
