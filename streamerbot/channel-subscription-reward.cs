@@ -2,22 +2,26 @@ using System;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 public class CPHInline
 {
+    // Only the existing Ludylops installation may opt in while legacy auth remains enabled.
+    // Never switch authentication automatically after an error or a missing credential.
+    private const bool UseLegacyAuthentication = false;
     private static readonly HttpClient Http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
     public bool Execute()
     {
         string appBaseUrl = ReadRequiredGlobal("lojaneon.appBaseUrl");
-        string credentialId = ReadRequiredGlobal("lojaneon.streamerbotCredentialId");
-        string sharedSecret = ReadRequiredGlobal("lojaneon.streamerbotCredentialSecret");
+        string credentialId = UseLegacyAuthentication ? string.Empty : ReadRequiredGlobal("lojaneon.streamerbotCredentialId");
+        string sharedSecret = ReadRequiredGlobal(UseLegacyAuthentication ? "lojaneon.streamerbotSharedSecret" : "lojaneon.streamerbotCredentialSecret");
         string viewerExternalId = FirstArg("userId", "targetUserId", "user");
         string youtubeDisplayName = FirstArg("user", "userName", "displayName");
         string youtubeHandle = FirstArg("userName", "user");
         string broadcastId = FirstArg("broadcastId");
 
-        if (string.IsNullOrWhiteSpace(appBaseUrl) || (string.IsNullOrWhiteSpace(sharedSecret) || string.IsNullOrWhiteSpace(credentialId)) || string.IsNullOrWhiteSpace(viewerExternalId))
+        if (string.IsNullOrWhiteSpace(appBaseUrl) || string.IsNullOrWhiteSpace(sharedSecret) || (!UseLegacyAuthentication && string.IsNullOrWhiteSpace(credentialId)) || string.IsNullOrWhiteSpace(viewerExternalId))
         {
             CPH.LogWarn("[Loja Pipetz] New Subscriber sem app, segredo ou viewerExternalId.");
             return false;
@@ -28,22 +32,48 @@ public class CPHInline
         string eventId = string.Format("subscription-{0}-{1}", viewerExternalId, timestamp);
         string body = BuildBody(eventId, viewerExternalId, youtubeDisplayName, youtubeHandle, occurredAt, broadcastId);
 
-        return PostSigned(appBaseUrl, credentialId, sharedSecret, timestamp, body);
+        string responseBody;
+        int status = SendWithRetry(appBaseUrl, credentialId, sharedSecret, body, 3, out responseBody);
+        bool sent = status >= 200 && status < 300;
+        string message = string.Format("[Loja Pipetz] channel_subscription status={0} body={1}", status, responseBody);
+        if (sent) CPH.LogInfo(message); else CPH.LogWarn(message);
+        return sent;
     }
 
-    private bool PostSigned(string appBaseUrl, string credentialId, string sharedSecret, string timestamp, string body)
+    /// Sends the event and repeats it when the site is unavailable. The body, and so the eventId, stays the same:
+    /// the site credits it only once even if an earlier attempt was saved and only the reply was lost.
+    /// Returns the HTTP status, or 0 when there was no reply.
+    private int SendWithRetry(string appBaseUrl, string credentialId, string secret, string body, int attempts, out string responseBody)
     {
-        using (var request = new HttpRequestMessage(HttpMethod.Post, string.Format("{0}/api/internal/streamerbot/events", appBaseUrl.TrimEnd('/'))))
+        int status = 0;
+        responseBody = string.Empty;
+        for (int attempt = 1; attempt <= attempts; attempt++)
         {
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-            request.Headers.Add("x-streamerbot-credential-id", credentialId);
-            request.Headers.Add("x-timestamp", timestamp);
-            request.Headers.Add("x-signature", BuildSignature(sharedSecret, timestamp, body, credentialId));
-            HttpResponseMessage response = Http.SendAsync(request).GetAwaiter().GetResult();
-            string responseBody = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-            CPH.LogInfo(string.Format("[Loja Pipetz] channel_subscription status={0} body={1}", (int)response.StatusCode, responseBody));
-            return response.IsSuccessStatusCode;
+            if (attempt > 1) Thread.Sleep(attempt == 2 ? 1000 : 3000);
+            string timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString();
+            try
+            {
+                using (var request = new HttpRequestMessage(HttpMethod.Post, appBaseUrl.TrimEnd('/') + "/api/internal/streamerbot/events"))
+                {
+                    request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+                    if (!UseLegacyAuthentication) request.Headers.Add("x-streamerbot-credential-id", credentialId);
+                    request.Headers.Add("x-timestamp", timestamp);
+                    request.Headers.Add("x-signature", UseLegacyAuthentication ? BuildLegacySignature(secret, timestamp, body) : BuildSignature(secret, timestamp, body, credentialId));
+                    using (var response = Http.SendAsync(request).GetAwaiter().GetResult())
+                    {
+                        status = (int)response.StatusCode;
+                        responseBody = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                status = 0;
+                responseBody = ex.Message;
+            }
+            if (status != 0 && status < 500) break;
         }
+        return status;
     }
 
     private string ReadRequiredGlobal(string variableName)
@@ -80,6 +110,15 @@ public class CPHInline
         if (!string.IsNullOrWhiteSpace(broadcastId)) builder.AppendFormat(",\"broadcastId\":\"{0}\"", Escape(broadcastId));
         builder.Append("}}");
         return builder.ToString();
+    }
+
+    private static string BuildLegacySignature(string secret, string timestamp, string body)
+    {
+        using (var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret)))
+        {
+            byte[] hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(timestamp + "." + body));
+            return BitConverter.ToString(hash).Replace("-", "").ToLowerInvariant();
+        }
     }
 
     private static string BuildSignature(string secret, string timestamp, string body, string credentialId)

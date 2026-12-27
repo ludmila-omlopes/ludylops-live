@@ -40,7 +40,7 @@ describe("streamerbot scripts catalog", () => {
       expect(script.source).toContain('"x-streamerbot-credential-id", credentialId');
       expect(script.source).toContain('"lojaneon.streamerbotCredentialId"');
       expect(script.source).toContain('"lojaneon.streamerbotCredentialSecret"');
-      if (["youtube-super-chat", "youtube-super-sticker", "youtube-jewel-gift"].includes(script.id)) {
+      if (["youtube-super-chat", "youtube-super-sticker", "youtube-jewel-gift", "channel-subscription-reward", "presence-tick-from-present-viewers"].includes(script.id)) {
         expect(script.source).toContain("private const bool UseLegacyAuthentication = false;");
         expect(script.source).toContain('if (!UseLegacyAuthentication) request.Headers.Add("x-streamerbot-credential-id", credentialId)');
         expect(script.source).toContain('Encoding.UTF8.GetBytes(timestamp + "." + body)');

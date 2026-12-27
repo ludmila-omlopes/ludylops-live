@@ -8,6 +8,7 @@ vi.mock("@/lib/env", () => ({
   env: { STREAMERBOT_SHARED_SECRET: "flow-streamerbot-secret", BRIDGE_SHARED_SECRET: "flow-bridge-secret" },
 }));
 
+import { eq } from "drizzle-orm";
 import { liveLikeGoals, pointLedger } from "@/lib/db/schema";
 import { openEmbeddedDatabase } from "@/test-support/flow-database";
 import { pipetzFlows } from "@/test-support/pipetz-flows";
@@ -49,6 +50,44 @@ describe("pipetz flows, from the request to the database", { timeout: 30_000 }, 
       const again = await flows.event({ eventType: "channel_subscription", viewerExternalId: "UC-ana" });
       expect(again.body.data).toMatchObject({ ignoredReason: "subscription_already_rewarded" });
       expect(await flows.statement(viewer)).toEqual(["channel_subscription 2000"]);
+    });
+
+    /** Makes the credit fail after the event was accepted, until the returned function is called. */
+    async function blockCredit(externalEventId: string) {
+      await database.db.insert(pointLedger).values({ id: "ocupado", viewerId: await flows.viewer("bloqueio"), kind: "manual_adjustment", amount: 0, source: "teste", externalEventId });
+      return () => database.db.delete(pointLedger).where(eq(pointLedger.id, "ocupado"));
+    }
+
+    it.each([
+      ["presence_tick", 5, ["presence_tick 5"]],
+      ["channel_subscription", undefined, ["channel_subscription 2000"]],
+    ])("pays a %s that failed when it is sent again, and only once", async (eventType, amount, statement) => {
+      const event = { eventId: "evento-1", eventType, viewerExternalId: "UC-nova", youtubeDisplayName: "Nova", amount };
+      const unblock = await blockCredit("evento-1");
+      expect(await flows.event(event)).toMatchObject({ status: 500, body: { ok: false } });
+      await unblock();
+      const retry = await flows.event(event);
+      expect(retry).toMatchObject({ status: 200, body: { data: { deduped: false, balanceUpdated: true } } });
+      expect((await flows.event(event)).body.data).toMatchObject({ deduped: true });
+      expect(await flows.statement(retry.body.data!.viewerId as string)).toEqual(statement);
+    });
+
+    it("pays a like goal that failed when the same count is sent again, and only once", async () => {
+      const viewer = await flows.viewer("ana");
+      await database.db.insert(liveLikeGoals).values({ id: "meta", targetLikeCount: 100, rewardAmount: 50, isActive: true });
+      const live = { isLive: true, broadcastId: "live-1" };
+      await flows.event({ eventType: "presence_tick", viewerExternalId: "UC-ana", amount: 5, payload: live, occurredAt: new Date(Date.now() - 60_000).toISOString() });
+      const likes = { eventId: "likes-1", eventType: "like_count_update", payload: { ...live, likeCount: 100 } };
+      const unblock = await blockCredit(`likes-1:meta:${viewer}`);
+      expect((await flows.event(likes)).status).toBe(500);
+      await unblock();
+      expect((await flows.event(likes)).body.data).toMatchObject({ deduped: false, likeGoalsPaid: 1 });
+      expect((await flows.event(likes)).body.data).toMatchObject({ deduped: true });
+      expect(await flows.statement(viewer)).toEqual(["presence_tick 5", "like_goal_reward 50"]);
+    });
+
+    it("refuses a malformed event as invalid, not as a failure worth sending again", async () => {
+      expect((await flows.event({ eventType: "desconhecido" })).status).toBe(400);
     });
 
     it("credits nothing when the statement line cannot be saved", async () => {
