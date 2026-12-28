@@ -9,7 +9,7 @@ vi.mock("@/lib/api", async () => ({
 import { POST as PLACE } from "@/app/api/c/[creatorSlug]/bets/[id]/route";
 import { GET as LIST, PATCH as ACT, POST as CREATE } from "@/app/api/me/creator-area/[id]/bets/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import type { CommunityBet } from "./bets";
 import { CommunityBetAccessError, listCommunityBets } from "./bets.server";
 import { DEFAULT_CREATOR_ID } from "./defaults";

@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, ok } from "@/lib/api";
-import { getViewerByYoutubeChannelId } from "@/lib/db/repository";
+import { getViewerByYoutubeChannelId } from "@/lib/db/viewers";
 
 export async function GET(
   _request: Request,

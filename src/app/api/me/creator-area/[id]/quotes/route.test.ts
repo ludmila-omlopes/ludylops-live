@@ -5,7 +5,8 @@ vi.mock("@/lib/env", () => ({ get isDemoMode() { return state.demo; }, env: {}, 
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 vi.mock("@/lib/api", () => ({ requireApiSession: async () => state.owner ? { user: { activeViewerId: state.owner } } : null,
   isTrustedAppMutationRequest: (request: Request) => request.headers.get("origin") === "https://ludylops.live" }));
-import { ensureViewerFromStreamerbotIdentity, getQuoteDemoStore } from "@/lib/db/repository";
+import { getQuoteDemoStore } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import { createCreatorArea } from "@/lib/creators/service";
 import { GET, POST, PATCH } from "./route";
 let creatorId: string, ownerId: string;

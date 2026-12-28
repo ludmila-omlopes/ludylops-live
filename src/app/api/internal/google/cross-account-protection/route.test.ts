@@ -24,7 +24,7 @@ vi.mock("@/lib/google/risc", () => ({
   summarizeGoogleRiscToken: vi.fn(() => ({ jti: "evt-123" })),
 }));
 
-vi.mock("@/lib/db/repository", () => ({
+vi.mock("@/lib/db/google-protection", () => ({
   registerGoogleRiscDelivery: registerGoogleRiscDeliveryMock,
   applyGoogleCrossAccountProtectionEvent: applyGoogleCrossAccountProtectionEventMock,
   finalizeGoogleRiscDelivery: finalizeGoogleRiscDeliveryMock,

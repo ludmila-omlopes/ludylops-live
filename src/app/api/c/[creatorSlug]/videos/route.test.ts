@@ -10,7 +10,8 @@ import { POST } from "./route";
 import { DELETE, POST as VOTE } from "./[id]/vote/route";
 import { GET as OWNER_GET, PATCH as OWNER_PATCH } from "@/app/api/me/creator-area/[id]/videos/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints, listVideoSuggestions } from "@/lib/db/repository";
+import { listVideoSuggestions } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { listCommunityVideos } from "@/lib/creators/videos.server";
 import type { CommunityVideo } from "@/lib/creators/videos";
 

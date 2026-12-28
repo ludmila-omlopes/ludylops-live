@@ -73,6 +73,21 @@ import {
 import {
   adminAttachYoutubeChannelToGoogleAccount,
   adminLinkGoogleViewerToYoutubeViewer,
+  claimViewerLinkCodeFromStreamerbot,
+  ensureViewerFromSession,
+  getSessionViewerState,
+  getViewerLinkCodeState,
+  issueViewerLinkCode,
+  listAdminViewerDirectory,
+  listViewerChannelsForGoogleAccount,
+  setActiveViewerForGoogleAccount,
+} from "@/lib/db/google-accounts";
+import {
+  applyGoogleCrossAccountProtectionEvent,
+  finalizeGoogleRiscDelivery,
+  registerGoogleRiscDelivery,
+} from "@/lib/db/google-protection";
+import {
   boostGameSuggestion,
   boostCreatorSuggestion,
   boostVideoSuggestion,
@@ -85,38 +100,25 @@ import {
   createProductRecommendationSubmission,
   deleteCreatorSuggestion,
   deleteProductRecommendation,
-  applyGoogleCrossAccountProtectionEvent,
-  claimViewerLinkCodeFromStreamerbot,
-  ensureViewerFromSession,
-  getViewerDashboard,
   getActiveQuoteOverlay,
   getGameSuggestionBoostSettings,
   getLiveLikeGoalOverlayState,
   getObsOverlayAdminStatus,
-  getSessionViewerState,
-  getViewerLinkCodeState,
-  getViewerBalanceFromChatCommand,
   ingestStreamerbotEvent,
-  issueViewerLinkCode,
   listAdminProductRecommendations,
   listAdminCreatorSuggestions,
   listProductRecommendations,
-  listAdminViewerDirectory,
   listRecentSubscriberAlerts,
   listGameSuggestions,
   listAdminGameSuggestions,
   listVideoSuggestions,
   listStreamerbotCounters,
   listAdminStreamerbotCounters,
-  listViewerChannelsForGoogleAccount,
-  finalizeGoogleRiscDelivery,
   listQuotes,
-  registerGoogleRiscDelivery,
   redeemItem,
   runQuoteCommandFromChat,
   runDeathCounterCommand,
   runStreamerbotCounterCommand,
-  setActiveViewerForGoogleAccount,
   setObsOverlayPaused,
   showQuoteOverlayForViewer,
   cancelQueuedQuoteOverlays,
@@ -126,6 +128,7 @@ import {
   updateProductRecommendationStatus,
   updateVideoSuggestionStatus,
 } from "@/lib/db/repository";
+import { getViewerDashboard, getViewerBalanceFromChatCommand } from "@/lib/db/viewers";
 import { GOOGLE_RISC_EVENT_TYPES } from "@/lib/google/risc";
 
 function createDb({

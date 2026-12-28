@@ -1,5 +1,5 @@
 import { ZodError } from "zod";
-import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import type { CreatorContext } from "./context";
 import { economyChannelMutationSchema, economyChannelSchema } from "./economy-input";
 import { assertCreatorEconomyAccess, mutateCreatorEconomy, readCreatorEconomy, type EconomyAuthority } from "./economy";

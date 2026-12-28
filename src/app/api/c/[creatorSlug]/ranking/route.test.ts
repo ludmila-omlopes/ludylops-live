@@ -4,7 +4,7 @@ vi.mock("@/lib/env", () => ({ get isDemoMode() { return state.demo; }, env: stat
 vi.mock("@/lib/db/client", () => ({ getDb: state.db }));
 import { GET } from "./route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints, ensureViewerFromStreamerbotIdentity } from "@/lib/db/repository";
+import { getViewerPoints, ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import { mutateCreatorEconomy } from "@/lib/creators/economy";
 
 let a: string, b: string;

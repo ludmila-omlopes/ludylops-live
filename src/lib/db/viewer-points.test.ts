@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ db: vi.fn() }));
 vi.mock("@/lib/db/client", () => ({ getDb: state.db }));
 vi.mock("@/lib/env", () => ({ isDemoMode: false, adminEmails: new Set() }));
-import { getViewerPoints } from "./repository";
+import { getViewerPoints } from "./viewers";
 import { users, viewerBalances } from "./schema";
 describe("points-only viewer projection", () => {
   beforeEach(() => state.db.mockReset());

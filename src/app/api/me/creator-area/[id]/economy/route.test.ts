@@ -11,7 +11,7 @@ vi.mock("@/lib/streamerbot/authenticate", async (original) => ({
   ...await original<typeof import("@/lib/streamerbot/authenticate")>(), authenticateStreamerbotRequest: state.auth,
 }));
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { GET, POST } from "./route";
 import { POST as integration } from "@/app/api/internal/streamerbot/economy/route";
 import { POST as points } from "@/app/api/internal/streamerbot/points/route";

@@ -11,7 +11,7 @@ vi.mock("@/lib/api", async () => ({
 import { POST } from "./route";
 import { GET as REWARDS_GET, PATCH as REWARDS_PATCH } from "@/app/api/me/creator-area/[id]/page-rewards/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { readCreatorEconomy } from "@/lib/creators/economy";
 import { suggestCommunityGame, updateCommunityGameStatus } from "@/lib/creators/games.server";
 import { featureNewCommunityInspiration, suggestCommunityInspiration, updateCommunityInspirationStatus } from "@/lib/creators/inspirations.server";

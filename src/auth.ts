@@ -4,7 +4,11 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 
 import { GOOGLE_AUTHORIZATION_PARAMS, GOOGLE_SECURE_OAUTH_CHECKS } from "@/lib/auth/google";
-import { ensureViewerFromSession, getGoogleAccountByIdentity, getSessionViewerState } from "@/lib/db/repository";
+import {
+  ensureViewerFromSession,
+  getGoogleAccountByIdentity,
+  getSessionViewerState,
+} from "@/lib/db/google-accounts";
 import { authSecret, env, isDemoAuthEnabled } from "@/lib/env";
 import { reportAuthError } from "@/lib/observability/report-auth-error";
 import type { GoogleAccountRecord } from "@/lib/types";

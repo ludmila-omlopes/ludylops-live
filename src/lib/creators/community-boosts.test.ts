@@ -10,7 +10,7 @@ import { POST as BOOST_VIDEO } from "@/app/api/c/[creatorSlug]/videos/[id]/boost
 import { POST as BOOST_INSPIRATION } from "@/app/api/c/[creatorSlug]/inspirations/[id]/boost/route";
 import { POST as BOOST_GAME } from "@/app/api/c/[creatorSlug]/games/[id]/boost/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { mutateCreatorEconomy, readCreatorEconomy } from "./economy";
 import { readCommunityWallet } from "./community-boosts.server";
 import { createCommunityVideo, listCommunityVideos, updateCommunityVideoStatus } from "./videos.server";

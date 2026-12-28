@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/env", () => ({ isDemoMode: true, env: {}, adminEmails: new Set() }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 import { createCreatorArea } from "./service";
-import { getViewerPoints, ensureViewerFromStreamerbotIdentity, ensureViewerFromSession, adminAttachYoutubeChannelToGoogleAccount, setActiveViewerForGoogleAccount } from "@/lib/db/repository";
+import {
+  ensureViewerFromSession,
+  adminAttachYoutubeChannelToGoogleAccount,
+  setActiveViewerForGoogleAccount,
+} from "@/lib/db/google-accounts";
+import { getViewerPoints, ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import { mutateCreatorEconomy, readCreatorEconomy } from "./economy";
 import { mergeDemoEconomies } from "./economy-demo";
 import { economyChannelMutationSchema, economyMutationSchema } from "./economy-input";

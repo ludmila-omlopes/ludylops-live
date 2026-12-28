@@ -3,7 +3,7 @@ const state = vi.hoisted(() => ({ demo: true, env: { CREATOR_ECONOMY_ENABLED: "t
 vi.mock("@/lib/env", () => ({ get isDemoMode() { return state.demo; }, env: state.env, adminEmails: new Set() }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 import { createCreatorArea } from "./service";
-import { ensureViewerFromStreamerbotIdentity, getViewerPoints } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity, getViewerPoints } from "@/lib/db/viewers";
 import { mutateCreatorEconomy } from "./economy";
 import { mergeDemoEconomies } from "./economy-demo";
 import { readCreatorRanking } from "./ranking";

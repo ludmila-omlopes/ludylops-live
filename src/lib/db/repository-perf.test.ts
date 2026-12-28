@@ -18,8 +18,15 @@ import {
   gameSuggestions, gameSuggestionBoosts, videoSuggestions, videoSuggestionBoosts,
   streamerbotCounters, users,
 } from "@/lib/db/schema";
-import { getLeaderboard, listGameSuggestions, listAdminGameSuggestions, listVideoSuggestions,
-  updateGameSuggestionStatus, updateGameSuggestionBoostSettings, getGameSuggestionBoostSettings } from "./repository";
+import {
+  listGameSuggestions,
+  listAdminGameSuggestions,
+  listVideoSuggestions,
+  updateGameSuggestionStatus,
+  updateGameSuggestionBoostSettings,
+  getGameSuggestionBoostSettings,
+} from "./repository";
+import { getLeaderboard } from "./viewers";
 import { DEFAULT_CREATOR_ID } from "@/lib/creators/defaults";
 
 const date = new Date("2020-01-01T00:00:00Z");

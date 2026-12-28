@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { ok } from "@/lib/api";
-import { getViewerBalanceFromChatCommand } from "@/lib/db/repository";
+import { getViewerBalanceFromChatCommand } from "@/lib/db/viewers";
 import { streamerbotViewerBalanceCommandSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { formatPipetz } from "@/lib/utils";

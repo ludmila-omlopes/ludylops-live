@@ -10,7 +10,8 @@ import { POST } from "./route";
 import { DELETE, POST as VOTE } from "./[id]/vote/route";
 import { GET as OWNER_GET, PATCH as OWNER_PATCH, POST as OWNER_POST } from "@/app/api/me/creator-area/[id]/inspirations/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { getViewerPoints, listCreatorSuggestions } from "@/lib/db/repository";
+import { listCreatorSuggestions } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { listCommunityInspirations } from "@/lib/creators/inspirations.server";
 import type { CommunityInspiration } from "@/lib/creators/inspirations";
 

@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError, z } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { adminAttachYoutubeChannelToGoogleAccount } from "@/lib/db/repository";
+import { adminAttachYoutubeChannelToGoogleAccount } from "@/lib/db/google-accounts";
 
 const adminAttachChannelSchema = z.object({
   googleAccountId: z.string().min(1),

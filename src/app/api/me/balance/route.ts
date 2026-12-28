@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, ok, requireApiSession } from "@/lib/api";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 
 export async function GET(request: Request) {
   const moduleDenial = await guardModuleRequest(request, ["points"]);

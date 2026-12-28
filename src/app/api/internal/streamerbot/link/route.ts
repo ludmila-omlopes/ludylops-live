@@ -1,5 +1,5 @@
 import { fail, ok } from "@/lib/api";
-import { claimViewerLinkCodeFromStreamerbot } from "@/lib/db/repository";
+import { claimViewerLinkCodeFromStreamerbot } from "@/lib/db/google-accounts";
 import { streamerbotViewerLinkSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 
