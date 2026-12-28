@@ -24,11 +24,12 @@ vi.mock("@/lib/env", () => ({
   adminEmails: new Set<string>(),
 }));
 
+vi.mock("@/lib/db/bets", () => ({ placeBetFromChatCommand: placeBetFromChatCommandMock }));
+
 vi.mock("@/lib/db/repository", () => ({
   ingestStreamerbotEvent: ingestStreamerbotEventMock,
   claimViewerLinkCodeFromStreamerbot: claimViewerLinkCodeFromStreamerbotMock,
   getViewerBalanceFromChatCommand: getViewerBalanceFromChatCommandMock,
-  placeBetFromChatCommand: placeBetFromChatCommandMock,
   runStreamerbotCounterCommand: runStreamerbotCounterCommandMock,
   runDeathCounterCommand: runDeathCounterCommandMock,
   runQuoteCommandFromChat: runQuoteCommandFromChatMock,

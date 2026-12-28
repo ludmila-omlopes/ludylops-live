@@ -9,7 +9,7 @@ vi.mock("@/lib/env", () => ({
 }));
 
 import { isNull } from "drizzle-orm";
-import { cancelBet, lockBet, placeBet, resolveBet } from "@/lib/db/repository";
+import { cancelBet, lockBet, placeBet, resolveBet } from "@/lib/db/bets";
 import { movePipetzWallet } from "@/lib/db/pipetz-wallet";
 import { betEntries } from "@/lib/db/schema";
 import { openPostgresDatabase } from "@/test-support/flow-database";

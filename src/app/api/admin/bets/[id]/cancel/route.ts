@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { cancelBet } from "@/lib/db/repository";
+import { cancelBet } from "@/lib/db/bets";
 
 export async function POST(
   request: Request,

@@ -1,7 +1,7 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { NextResponse } from "next/server";
 
-import { listBets } from "@/lib/db/repository";
+import { listBets } from "@/lib/db/bets";
 
 export const dynamic = "force-dynamic";
 

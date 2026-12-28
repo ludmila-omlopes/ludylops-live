@@ -1,7 +1,7 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { auth } from "@/auth";
 import { ok } from "@/lib/api";
-import { listBets } from "@/lib/db/repository";
+import { listBets } from "@/lib/db/bets";
 
 export async function GET(request: Request) {
   const moduleDenial = await guardModuleRequest(request, ["bets"]);
