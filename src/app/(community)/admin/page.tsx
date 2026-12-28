@@ -24,14 +24,13 @@ import { LiveStatusPanel } from "@/components/live-status-panel";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getCreatorAreaAccessSettings } from "@/lib/creators/access";
 import { listAdminBets } from "@/lib/db/bets";
+import { listAdminViewerDirectory } from "@/lib/db/google-accounts";
 import {
   getBridgeStatus,
   getCatalog,
   getGameSuggestionBoostSettings,
-  getLeaderboard,
   getObsOverlayAdminStatus,
   getPipetzPricing,
-  listAdminViewerDirectory,
   listAdminGameSuggestions,
   listAdminVideoSuggestions,
   listAdminProductRecommendations,
@@ -40,6 +39,7 @@ import {
   listAdminRedemptions,
   listAdminStreamerbotCounters,
 } from "@/lib/db/repository";
+import { getLeaderboard } from "@/lib/db/viewers";
 import { getStreamerbotLivestreamStatus } from "@/lib/streamerbot/live-status";
 import { listStreamerbotScripts } from "@/lib/streamerbot/scripts.server";
 import { getCurrentGame } from "@/lib/current-game";

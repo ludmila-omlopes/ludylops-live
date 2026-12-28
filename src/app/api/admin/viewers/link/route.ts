@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError, z } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { adminLinkGoogleViewerToYoutubeViewer } from "@/lib/db/repository";
+import { adminLinkGoogleViewerToYoutubeViewer } from "@/lib/db/google-accounts";
 
 const adminViewerLinkSchema = z.object({
   sourceViewerId: z.string().uuid(),

@@ -2,7 +2,7 @@ import { ZodError } from "zod";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { assertCreatorEconomyAccess, rewardCreatorChat } from "@/lib/creators/economy";
 import { chatRewardChannelSchema } from "@/lib/creators/chat-rewards";
-import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import { economyFailure, economyReply } from "@/lib/creators/economy-api";
 
 export async function POST(request: Request) {

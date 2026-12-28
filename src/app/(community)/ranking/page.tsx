@@ -1,6 +1,6 @@
 import { requireModulePage } from '@/lib/creators/module-page-access';
 import { LeaderboardTable } from "@/components/leaderboard-table";
-import { getLeaderboard } from "@/lib/db/repository";
+import { getLeaderboard } from "@/lib/db/viewers";
 
 export default async function RankingPage() {
   await requireModulePage(["ranking"]);

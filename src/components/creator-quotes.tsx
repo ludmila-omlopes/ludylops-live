@@ -9,7 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getPipetzPricing, getViewerDashboard, listQuotes } from "@/lib/db/repository";
+import { getPipetzPricing, listQuotes } from "@/lib/db/repository";
+import { getViewerDashboard } from "@/lib/db/viewers";
 import { cn, formatDateTime, formatPipetz } from "@/lib/utils";
 
 const quoteCardBackgrounds = [

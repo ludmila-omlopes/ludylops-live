@@ -1,11 +1,8 @@
 import { requireModulePage } from '@/lib/creators/module-page-access';
 import { auth } from "@/auth";
 import { VideoSuggestionList } from "@/components/video-suggestion-list";
-import {
-  getPipetzPricing,
-  getViewerPoints,
-  listVideoSuggestions,
-} from "@/lib/db/repository";
+import { getPipetzPricing, listVideoSuggestions } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 
 export default async function VideosPage() {
   await requireModulePage(["video_suggestions", "points"]);

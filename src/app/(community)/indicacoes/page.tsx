@@ -6,11 +6,8 @@ import { ExternalLinkIcon } from "lucide-react";
 
 import { auth } from "@/auth";
 import { CreatorSuggestionList } from "@/components/creator-suggestion-list";
-import {
-  getViewerPoints,
-  listCreatorSuggestions,
-  listFeaturedCreatorSuggestions,
-} from "@/lib/db/repository";
+import { listCreatorSuggestions, listFeaturedCreatorSuggestions } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import type { CreatorSuggestionWithMeta } from "@/lib/types";
 
 export const metadata: Metadata = {

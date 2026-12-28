@@ -9,7 +9,7 @@ import { AuthButtons } from "@/components/auth-buttons";
 import { BetList } from "@/components/bet-list";
 import { StickerBadge } from "@/components/sticker-badge";
 import { listBets } from "@/lib/db/bets";
-import { getViewerPoints } from "@/lib/db/repository";
+import { getViewerPoints } from "@/lib/db/viewers";
 import { formatPipetz } from "@/lib/utils";
 
 const LUDYLOPS_PROFILE_IMAGE = "/selfie2.png";

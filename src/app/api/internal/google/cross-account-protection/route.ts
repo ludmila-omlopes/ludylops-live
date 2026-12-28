@@ -4,7 +4,7 @@ import {
   applyGoogleCrossAccountProtectionEvent,
   finalizeGoogleRiscDelivery,
   registerGoogleRiscDelivery,
-} from "@/lib/db/repository";
+} from "@/lib/db/google-protection";
 import { listGoogleRiscEvents, summarizeGoogleRiscToken, validateGoogleRiscToken } from "@/lib/google/risc";
 import { reportError } from "@/lib/observability/report-error";
 

@@ -7,7 +7,8 @@ vi.mock("@/lib/env", () => ({ isDemoMode: false, isProduction: true, adminEmails
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not_found"); }, useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/lib/db/repository", () => ({ listQuotes: mocks.list, getViewerDashboard: mocks.dashboard, getPipetzPricing: mocks.pricing, processNextQueuedQuoteOverlay: mocks.effect, showQuoteOverlayForViewer: mocks.effect, getObsOverlayAdminStatus: mocks.effect, setObsOverlayPaused: mocks.effect, cancelQueuedQuoteOverlays: mocks.effect }));
+vi.mock("@/lib/db/viewers", () => ({ getViewerDashboard: mocks.dashboard }));
+vi.mock("@/lib/db/repository", () => ({ listQuotes: mocks.list, getPipetzPricing: mocks.pricing, processNextQueuedQuoteOverlay: mocks.effect, showQuoteOverlayForViewer: mocks.effect, getObsOverlayAdminStatus: mocks.effect, setObsOverlayPaused: mocks.effect, cancelQueuedQuoteOverlays: mocks.effect }));
 vi.mock("@/lib/obs-overlay-settings", () => ({ updateObsOverlayStyleConfig: mocks.style }));
 vi.mock("@/lib/streamerbot/live-status", () => ({ getStreamerbotLivestreamStatus: mocks.live }));
 

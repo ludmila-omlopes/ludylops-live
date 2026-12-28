@@ -6,7 +6,9 @@ import { PipetzSpendingHistoryCard } from "@/components/pipetz-spending-history-
 import { RedemptionGrid } from "@/components/redemption-grid";
 import { ViewerChannelListCard } from "@/components/viewer-channel-list-card";
 import { ViewerLinkCard } from "@/components/viewer-link-card";
-import { getCatalog, getViewerDashboard, listViewerChannelsForGoogleAccount } from "@/lib/db/repository";
+import { listViewerChannelsForGoogleAccount } from "@/lib/db/google-accounts";
+import { getCatalog } from "@/lib/db/repository";
+import { getViewerDashboard } from "@/lib/db/viewers";
 import { requireSession } from "@/lib/auth/session";
 
 export default async function MePage() {

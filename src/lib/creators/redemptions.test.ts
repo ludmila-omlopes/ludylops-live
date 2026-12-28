@@ -12,7 +12,7 @@ vi.mock("@/lib/streamerbot/authenticate", () => ({
 import { createCreatorArea } from "./service";
 import { defaultCreatorTenant } from "./tenant";
 import { canUseModules } from "./module-access";
-import { getViewerDashboard } from "@/lib/db/repository";
+import { getViewerDashboard } from "@/lib/db/viewers";
 import { mutateCreatorEconomy } from "./economy";
 import { economyMutationSchema } from "./economy-input";
 import { listCreatorCatalog, purchaseCreatorItem, saveCreatorCatalog, listCreatorRedemptions, dispatchCreatorRedemptions, getCreatorOperations, recoverCreatorRedemption } from "./redemptions.server";

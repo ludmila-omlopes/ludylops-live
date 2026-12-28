@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { adjustViewerBalance } from "@/lib/db/repository";
+import { adjustViewerBalance } from "@/lib/db/viewers";
 import { manualAdjustSchema } from "@/lib/streamerbot/schemas";
 
 export async function POST(

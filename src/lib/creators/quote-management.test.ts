@@ -4,7 +4,8 @@ const state = vi.hoisted(() => ({ demo: true }));
 vi.mock("@/lib/env", () => ({ get isDemoMode() { return state.demo; }, env: {}, adminEmails: new Set() }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 import { createCreatorArea } from "./service";
-import { createQuoteRecord, ensureViewerFromStreamerbotIdentity, getQuoteDemoStore, listQuotes } from "@/lib/db/repository";
+import { createQuoteRecord, getQuoteDemoStore, listQuotes } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity } from "@/lib/db/viewers";
 import { createOwnedQuote, listOwnedQuotes, updateOwnedQuote, QuoteManagementAccessError, QuoteManagementConflictError } from "./quote-management.server";
 
 let a: string, b: string, owner: string;

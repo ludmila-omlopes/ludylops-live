@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/env", () => ({ isDemoMode: true, env: {}, adminEmails: new Set() }));
 vi.mock("@/lib/db/client", () => ({ getDb: () => null }));
 import { createCreatorArea } from "./service";
-import { ensureViewerFromStreamerbotIdentity, getViewerPoints } from "@/lib/db/repository";
+import { ensureViewerFromStreamerbotIdentity, getViewerPoints } from "@/lib/db/viewers";
 import { rewardCreatorChat, readCreatorEconomy, mutateCreatorEconomy } from "./economy";
 import { getOwnedChatRewards, updateOwnedChatRewards } from "./chat-rewards-settings.server";
 import { updateOwnedCurrency } from "./currency.server";

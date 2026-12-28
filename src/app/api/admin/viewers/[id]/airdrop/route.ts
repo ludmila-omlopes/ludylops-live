@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { adjustViewerBalance } from "@/lib/db/repository";
+import { adjustViewerBalance } from "@/lib/db/viewers";
 import { adminAirdropSchema } from "@/lib/streamerbot/schemas";
 
 export async function POST(

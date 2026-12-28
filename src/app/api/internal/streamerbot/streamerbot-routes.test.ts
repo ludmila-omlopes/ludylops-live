@@ -26,10 +26,16 @@ vi.mock("@/lib/env", () => ({
 
 vi.mock("@/lib/db/bets", () => ({ placeBetFromChatCommand: placeBetFromChatCommandMock }));
 
+vi.mock("@/lib/db/google-accounts", () => ({
+  claimViewerLinkCodeFromStreamerbot: claimViewerLinkCodeFromStreamerbotMock,
+}));
+
+vi.mock("@/lib/db/viewers", () => ({
+  getViewerBalanceFromChatCommand: getViewerBalanceFromChatCommandMock,
+}));
+
 vi.mock("@/lib/db/repository", () => ({
   ingestStreamerbotEvent: ingestStreamerbotEventMock,
-  claimViewerLinkCodeFromStreamerbot: claimViewerLinkCodeFromStreamerbotMock,
-  getViewerBalanceFromChatCommand: getViewerBalanceFromChatCommandMock,
   runStreamerbotCounterCommand: runStreamerbotCounterCommandMock,
   runDeathCounterCommand: runDeathCounterCommandMock,
   runQuoteCommandFromChat: runQuoteCommandFromChatMock,
