@@ -38,6 +38,13 @@ describe.skipIf(!url)("pipetz under simultaneous requests on PostgreSQL", { time
     expect(await flows.balance("ana")).toBe(5);
   });
 
+  it("answers every copy of a first-time viewer's event and credits only one", async () => {
+    const replies = await repeat(6, () => flows.event({ eventId: "repetido", eventType: "presence_tick", viewerExternalId: "UC-nova", amount: 5 }));
+    expect(replies.map((reply) => reply.status)).toEqual(Array(6).fill(200));
+    expect(replies.filter((reply) => reply.body.data!.balanceUpdated)).toHaveLength(1);
+    expect(replies.filter((reply) => reply.body.data!.deduped)).toHaveLength(5);
+  });
+
   it("pays the subscription bonus once when two notices arrive together", async () => {
     await flows.viewer("ana");
     await repeat(6, () => flows.event({ eventType: "channel_subscription", viewerExternalId: "UC-ana" }));

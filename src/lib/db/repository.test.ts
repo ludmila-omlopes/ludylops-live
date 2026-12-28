@@ -619,23 +619,25 @@ function createStreamerbotEventDb({
       insert(table: unknown) {
         if (table === streamerbotEventLog) {
           return {
-            values: async (value: unknown) => {
+            values: (value: unknown) => ({ onConflictDoNothing: () => ({ returning: async () => {
               insertedEvents.push(value);
-            },
+              return [{ id: "event" }];
+            } }) }),
           };
         }
 
         if (table === users) {
           return {
-            values: async (
+            values: (
               value: Omit<(typeof usersRows)[number], "createdAt"> & { createdAt?: Date },
-            ) => {
+            ) => ({ onConflictDoNothing: () => ({ returning: async () => {
               usersRows.push({
                 ...value,
                 youtubeHandle: value.youtubeHandle ?? null,
                 createdAt: value.createdAt ?? new Date(),
               });
-            },
+              return [{ id: value.id }];
+            } }) }),
           };
         }
 

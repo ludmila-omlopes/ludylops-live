@@ -25,6 +25,7 @@ import {
   openPipetzWallet,
   refundPipetz,
   spendPipetz,
+  type PipetzTx,
 } from "@/lib/db/pipetz-wallet";
 import {
   betEntries,
@@ -10240,29 +10241,32 @@ export async function ingestStreamerbotEvent(input: {
     .from(streamerbotEventLog)
     .where(eq(streamerbotEventLog.eventId, input.eventId))
     .limit(1);
-  if (existing) {
-    return {
-      mode: "database" as const,
-      deduped: true,
-      eventLogInserted: false,
-      viewerCreated: false,
-      balanceUpdated: false,
-      ledgerInserted: false,
-      linkMatched: false,
-    };
-  }
+  const alreadyReceived = {
+    mode: "database" as const,
+    deduped: true,
+    eventLogInserted: false,
+    viewerCreated: false,
+    balanceUpdated: false,
+    ledgerInserted: false,
+    linkMatched: false,
+  };
+  if (existing) return alreadyReceived;
 
   const eventLogPayload = buildStreamerbotEventLogPayload(input);
-
-  await db.insert(streamerbotEventLog).values({
-    id: randomUUID(),
-    eventId: input.eventId,
-    eventType: input.eventType,
-    viewerExternalId: input.viewerExternalId ?? null,
-    payload: eventLogPayload,
-    occurredAt: new Date(input.occurredAt),
-    signatureValid: true,
-  });
+  // Runs in the transaction that credits: if the credit fails the event is not marked as received, so sending
+  // it again pays. A copy arriving at the same moment waits here and gets false once the first one is saved.
+  const markReceived = async (tx: Pick<PipetzTx, "insert">) => {
+    const inserted = await tx.insert(streamerbotEventLog).values({
+      id: randomUUID(),
+      eventId: input.eventId,
+      eventType: input.eventType,
+      viewerExternalId: input.viewerExternalId ?? null,
+      payload: eventLogPayload,
+      occurredAt: new Date(input.occurredAt),
+      signatureValid: true,
+    }).onConflictDoNothing({ target: streamerbotEventLog.eventId }).returning({ id: streamerbotEventLog.id });
+    return inserted.length > 0;
+  };
 
   if (input.eventType === "like_count_update") {
     const likeCount = readLikeCountFromStreamerbotEvent({
@@ -10280,7 +10284,8 @@ export async function ingestStreamerbotEvent(input: {
       .map(serializeLiveLikeGoal)
       .filter((goal) => goal.targetLikeCount <= likeCount && !paidGoalIds.has(goal.id));
 
-    await db.transaction(async (tx) => {
+    const received = await db.transaction(async (tx) => {
+      if (!(await markReceived(tx))) return false;
       for (const goal of eligibleGoals) {
         const [reward] = await tx
           .insert(liveLikeGoalRewards)
@@ -10321,7 +10326,9 @@ export async function ingestStreamerbotEvent(input: {
           });
         }
       }
+      return true;
     });
+    if (!received) return alreadyReceived;
 
     return {
       mode: "database" as const,
@@ -10350,9 +10357,9 @@ export async function ingestStreamerbotEvent(input: {
       .limit(1);
 
     if (!viewer) {
-      const newId = randomUUID();
-      await db.insert(users).values({
-        id: newId,
+      // Another event of the same person may create the profile at the same moment.
+      const created = await db.insert(users).values({
+        id: randomUUID(),
         googleUserId: null,
         email: null,
         youtubeChannelId: input.viewerExternalId,
@@ -10361,10 +10368,9 @@ export async function ingestStreamerbotEvent(input: {
         avatarUrl: null,
         isLinked: false,
         excludeFromRanking: false,
-      });
-      await openPipetzWallet(db, newId);
-      viewerCreated = true;
-      [viewer] = await db.select().from(users).where(eq(users.id, newId)).limit(1);
+      }).onConflictDoNothing({ target: users.youtubeChannelId }).returning({ id: users.id });
+      viewerCreated = created.length > 0;
+      [viewer] = await db.select().from(users).where(eq(users.youtubeChannelId, input.viewerExternalId)).limit(1);
     } else {
       const shouldUpdateDisplayName = Boolean(
         input.youtubeDisplayName && viewer.youtubeDisplayName !== input.youtubeDisplayName,
@@ -10387,7 +10393,8 @@ export async function ingestStreamerbotEvent(input: {
     const creditedViewer = await resolveUnifiedViewerForLinkedChannel(serializedViewer);
     // A shared identity may have been created by another community's quote command,
     // which deliberately does not initialize the default creator's economy.
-    const credited = await db.transaction(async (tx) => {
+    const outcome = await db.transaction(async (tx) => {
+      if (!(await markReceived(tx))) return "already_received" as const;
       await openPipetzWallet(tx, creditedViewer.id);
       if (input.eventType === "channel_subscription") {
         // Two notices of the same subscription can arrive together; the second waits here and finds the first.
@@ -10402,7 +10409,7 @@ export async function ingestStreamerbotEvent(input: {
             ),
           )
           .limit(1);
-        if (existingSubscriptionReward) return false;
+        if (existingSubscriptionReward) return "already_rewarded" as const;
       }
 
       await adjustPipetz(tx, {
@@ -10421,10 +10428,11 @@ export async function ingestStreamerbotEvent(input: {
         metadata: input.payload,
         createdAt: new Date(input.occurredAt),
       });
-      return true;
+      return "credited" as const;
     });
 
-    if (!credited) {
+    if (outcome === "already_received") return alreadyReceived;
+    if (outcome === "already_rewarded") {
       return {
         mode: "database" as const,
         deduped: false,
@@ -10450,6 +10458,7 @@ export async function ingestStreamerbotEvent(input: {
     };
   }
 
+  if (!(await markReceived(db))) return alreadyReceived;
   return {
     mode: "database" as const,
     deduped: false,

@@ -17,6 +17,13 @@ Esta integração usa `POST /api/internal/streamerbot/events` com HMAC, como os 
   - `payload.broadcastId`: opcional
 - Regra de pagamento: 2000 pipetz uma única vez por viewer. Se o Streamer.bot reenviar o mesmo `eventId`, o app evita duplicidade; se outro evento chegar para o mesmo viewer, o app ignora a nova recompensa porque já existe ledger `channel_subscription`.
 
+### Falhas de envio
+
+- Se o site não conseguir salvar o evento, ele responde com status 500 e não marca o evento como recebido. Reenviar o mesmo `eventId` credita normalmente, e só uma vez. Uma resposta 400 indica um evento inválido, e reenviar não adianta.
+- `streamerbot/channel-subscription-reward.cs` tenta até 3 vezes e `streamerbot/presence-tick-from-present-viewers.cs` até 2, sempre com o mesmo `eventId`. Se todas falharem, o evento fica só no log do Streamer.bot.
+- `streamerbot/like-count-update.cs` não precisa repetir: a próxima atualização de likes paga a meta que ficou pendente.
+- Na instalação antiga da Ludylops, que só tem `lojaneon.streamerbotSharedSecret`, defina `UseLegacyAuthentication = true` nesses dois scripts, como nos de Super Chat e Super Stickers. O arquivo distribuído vem com `false`.
+
 ### Overlay de nova inscrição
 
 - Abra `/obs/subscribers` como Browser Source no OBS ou em ferramenta equivalente.
