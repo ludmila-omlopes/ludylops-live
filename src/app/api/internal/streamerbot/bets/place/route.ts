@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { ok } from "@/lib/api";
-import { placeBetFromChatCommand } from "@/lib/db/repository";
+import { placeBetFromChatCommand } from "@/lib/db/bets";
 import { streamerbotChatBetSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { formatPipetz } from "@/lib/utils";

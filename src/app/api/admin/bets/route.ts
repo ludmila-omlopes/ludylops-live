@@ -1,7 +1,7 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
 import { formatCreateBetSchemaError, validateCreateBetDraft } from "@/lib/bets/admin";
-import { createBet, listAdminBets } from "@/lib/db/repository";
+import { createBet, listAdminBets } from "@/lib/db/bets";
 import { createBetSchema } from "@/lib/streamerbot/schemas";
 import { ZodError } from "zod";
 

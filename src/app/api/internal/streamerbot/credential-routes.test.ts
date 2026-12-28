@@ -12,9 +12,10 @@ vi.mock("@/lib/streamerbot/credentials", async (original) => ({
   streamerbotCreatorIsEnabled: state.enabled, markStreamerbotCredentialUsed: state.used,
   streamerbotQuoteModuleIsEnabled: state.quotesEnabled,
 }));
+vi.mock("@/lib/db/bets", () => ({ placeBetFromChatCommand: state.effect }));
 vi.mock("@/lib/db/repository", () => ({
   ingestStreamerbotEvent: state.effect, claimViewerLinkCodeFromStreamerbot: state.effect,
-  getViewerBalanceFromChatCommand: state.effect, placeBetFromChatCommand: state.effect,
+  getViewerBalanceFromChatCommand: state.effect,
   runStreamerbotCounterCommand: state.effect, runDeathCounterCommand: state.effect,
   runQuoteCommandFromChat: state.effect, getPipetzPricing: state.effect,
 }));

@@ -24,7 +24,7 @@ import {
   type AccountProtectionStatus,
 } from "@/lib/auth/session-state";
 import { getCurrentGame } from "@/lib/current-game";
-import { listBets } from "@/lib/db/repository";
+import { listBets } from "@/lib/db/bets";
 import { resolveLegacyModulePage } from "@/lib/creators/module-page-access";
 import { getEnabledModuleNav } from "@/lib/creators/modules";
 import { getHomeHeroCopy } from "@/lib/home-hero-copy";

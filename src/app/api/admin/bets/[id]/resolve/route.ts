@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { resolveBet } from "@/lib/db/repository";
+import { resolveBet } from "@/lib/db/bets";
 import { resolveBetSchema } from "@/lib/streamerbot/schemas";
 
 export async function POST(

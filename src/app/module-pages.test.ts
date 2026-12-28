@@ -24,6 +24,14 @@ vi.mock("@/lib/creators/tenant", () => ({
   resolvePublicCreatorFromRequest: state.tenant,
 }));
 vi.mock("@/lib/db/client", () => ({ getDb: state.domain }));
+vi.mock("@/lib/db/bets", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
 vi.mock("@/lib/db/repository", async (original) =>
   Object.fromEntries(
     Object.entries(await original<object>()).map(([key, value]) => [

@@ -23,6 +23,7 @@ import { LeaderboardTable } from "@/components/leaderboard-table";
 import { LiveStatusPanel } from "@/components/live-status-panel";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getCreatorAreaAccessSettings } from "@/lib/creators/access";
+import { listAdminBets } from "@/lib/db/bets";
 import {
   getBridgeStatus,
   getCatalog,
@@ -35,7 +36,6 @@ import {
   listAdminVideoSuggestions,
   listAdminProductRecommendations,
   listAdminCreatorSuggestions,
-  listAdminBets,
   listAdminLiveLikeGoals,
   listAdminRedemptions,
   listAdminStreamerbotCounters,
