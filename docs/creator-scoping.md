@@ -39,7 +39,7 @@ autentica nem autoriza**. Os chamadores fazem essas verificações antes do serv
 | `POST /api/me/quotes/[quoteId]/show` | Origem confiável, sessão vinculada, contexto público validado | Viewer autenticado → solicitação paga | 403 antes do serviço |
 | `/obs/quotes` | Criador validado antes de carregar estilo | Componente OBS e configuração legada | 404 antes do estilo |
 | `GET /api/obs/quotes/current` | Contexto público validado | Processa fila e retorna overlay, sempre `no-store` | 403 antes de processar |
-| `GET /api/obs/live-status` | Contexto público validado | Estado de live legado, `no-store` | 404 antes da consulta |
+| `GET /api/obs/live-status` | Contexto público validado | Só `isLive` do estado de live legado, `no-store`; quem alterou o status fica restrito ao painel | 404 antes da consulta |
 | `/admin` e `/api/admin/obs-overlays` | Sessão com papel global existente e contexto Ludylops | Estado, pausa/retomada, cancelamento, estilo | Dono de comunidade não ganha papel global; contexto de outro criador negado |
 | `credentials/check` | Credencial verificada | Informa `quoteActions`; não executa comandos | `create/get` se disponíveis; `operationalAccess` completo continua falso |
 
