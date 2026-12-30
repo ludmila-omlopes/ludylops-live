@@ -13,12 +13,13 @@ export async function GET(request: Request) {
   const tenant = await resolvePublicCreatorFromRequest({ request, pathname: "/", ...(slugs.length ? { slug: slugs[0] } : {}) });
   if (!tenant || tenant.creator.id !== DEFAULT_CREATOR_ID) return NextResponse.json({ ok: false, error: "creator_unavailable" }, { status: 404, headers: { "Cache-Control": "no-store" } });
   if (!canUseModules(tenant, ["obs_overlays"])) return moduleUnavailable();
-  const status = await getStreamerbotLivestreamStatus();
+  const { isLive } = await getStreamerbotLivestreamStatus();
 
   return NextResponse.json(
     {
       ok: true,
-      data: status,
+      // Public response: overlays only need the live flag.
+      data: { isLive },
     },
     {
       headers: {

@@ -6,15 +6,16 @@ import { useEffect, useMemo, useState } from "react";
 import { getObsOverlayStyle, type ObsOverlayStyle } from "@/lib/obs-overlay-style";
 import type { WheelConfigRecord, WheelSpinRecord } from "@/lib/types";
 
+type PublicWheelConfig = Omit<WheelConfigRecord, "updatedBy">;
+
 const WHEEL_POLL_INTERVAL_MS = 1_000;
 const LIVE_STATUS_POLL_INTERVAL_MS = 15_000;
 
-const DEMO_CONFIG: WheelConfigRecord = {
+const DEMO_CONFIG: PublicWheelConfig = {
   title: "Roleta da live",
   spinDurationMs: 5200,
   resultHoldSeconds: 30,
   updatedAt: null,
-  updatedBy: null,
   lastSpin: {
     spinId: "demo-spin",
     optionId: "demo-2",
@@ -73,7 +74,7 @@ export function ObsWheelOverlay({ initialStyle = "classic" }: { initialStyle?: O
   const [liveStatus, setLiveStatus] = useState<{ creatorSuffix: string; isLive: boolean } | null>(null);
   const isLive = liveStatus?.creatorSuffix === creatorSuffix && liveStatus.isLive;
   const isObscurStyle = (getObsOverlayStyle(searchParams) ?? initialStyle) === "obscur";
-  const [config, setConfig] = useState<WheelConfigRecord | null>(isDemo ? DEMO_CONFIG : null);
+  const [config, setConfig] = useState<PublicWheelConfig | null>(isDemo ? DEMO_CONFIG : null);
   const [rotation, setRotation] = useState(0);
   const [lastSpinId, setLastSpinId] = useState<string | null>(null);
   const spin = config?.lastSpin ?? null;
@@ -134,7 +135,7 @@ export function ObsWheelOverlay({ initialStyle = "classic" }: { initialStyle?: O
         if (!response.ok) {
           return;
         }
-        const payload = (await response.json()) as { ok: boolean; data: WheelConfigRecord };
+        const payload = (await response.json()) as { ok: boolean; data: PublicWheelConfig };
         if (!cancelled) {
           setConfig(payload.data);
         }

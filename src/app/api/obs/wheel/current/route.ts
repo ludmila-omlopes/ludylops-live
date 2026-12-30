@@ -9,12 +9,13 @@ export async function GET(request: Request) {
   const moduleDenial = await guardModuleRequest(request, ["obs_overlays"]);
   if (moduleDenial) return moduleDenial;
 
-  const config = await getWheelConfig();
+  const { title, spinDurationMs, resultHoldSeconds, options, updatedAt, lastSpin } = await getWheelConfig();
 
   return NextResponse.json(
     {
       ok: true,
-      data: config,
+      // Public response: only the fields the overlay draws.
+      data: { title, spinDurationMs, resultHoldSeconds, options, updatedAt, lastSpin },
     },
     {
       headers: {
