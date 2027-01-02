@@ -39,6 +39,9 @@ vi.mock("@/lib/db/repository", () => ({
   runStreamerbotCounterCommand: runStreamerbotCounterCommandMock,
   runDeathCounterCommand: runDeathCounterCommandMock,
   runQuoteCommandFromChat: runQuoteCommandFromChatMock,
+}));
+
+vi.mock("@/lib/db/pipetz-pricing", () => ({
   getPipetzPricing: getPipetzPricingMock,
 }));
 

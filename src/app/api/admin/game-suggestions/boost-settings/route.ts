@@ -1,9 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import {
-  getGameSuggestionBoostSettings,
-  updateGameSuggestionBoostSettings,
-} from "@/lib/db/repository";
+import { getGameSuggestionBoostSettings, updateGameSuggestionBoostSettings } from "@/lib/db/game-suggestions";
 import {
   formatGameSuggestionSchemaError,
   updateGameSuggestionBoostSettingsSchema,

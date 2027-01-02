@@ -1,7 +1,8 @@
 import { requireModulePage } from '@/lib/creators/module-page-access';
 import { auth } from "@/auth";
 import { GameSuggestionList } from "@/components/game-suggestion-list";
-import { getPipetzPricing, listGameSuggestions } from "@/lib/db/repository";
+import { listGameSuggestions } from "@/lib/db/game-suggestions";
+import { getPipetzPricing } from "@/lib/db/pipetz-pricing";
 import { getViewerPoints } from "@/lib/db/viewers";
 import { adminEmails, isDemoMode } from "@/lib/env";
 

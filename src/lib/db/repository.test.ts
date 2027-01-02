@@ -88,20 +88,15 @@ import {
   registerGoogleRiscDelivery,
 } from "@/lib/db/google-protection";
 import {
-  boostGameSuggestion,
   boostCreatorSuggestion,
-  boostVideoSuggestion,
   createCreatorSuggestion,
   createAdminCreatorSuggestion,
-  createGameSuggestion,
   createLiveLikeGoal,
-  createVideoSuggestion,
   createProductRecommendationFromInput,
   createProductRecommendationSubmission,
   deleteCreatorSuggestion,
   deleteProductRecommendation,
   getActiveQuoteOverlay,
-  getGameSuggestionBoostSettings,
   getLiveLikeGoalOverlayState,
   getObsOverlayAdminStatus,
   ingestStreamerbotEvent,
@@ -109,9 +104,6 @@ import {
   listAdminCreatorSuggestions,
   listProductRecommendations,
   listRecentSubscriberAlerts,
-  listGameSuggestions,
-  listAdminGameSuggestions,
-  listVideoSuggestions,
   listStreamerbotCounters,
   listAdminStreamerbotCounters,
   listQuotes,
@@ -121,12 +113,24 @@ import {
   setObsOverlayPaused,
   showQuoteOverlayForViewer,
   cancelQueuedQuoteOverlays,
-  updateGameSuggestionStatus,
   updateAdminCreatorSuggestion,
-  updateGameSuggestionBoostSettings,
   updateProductRecommendationStatus,
-  updateVideoSuggestionStatus,
 } from "@/lib/db/repository";
+import {
+  boostGameSuggestion,
+  createGameSuggestion,
+  getGameSuggestionBoostSettings,
+  listGameSuggestions,
+  listAdminGameSuggestions,
+  updateGameSuggestionStatus,
+  updateGameSuggestionBoostSettings,
+} from "@/lib/db/game-suggestions";
+import {
+  boostVideoSuggestion,
+  createVideoSuggestion,
+  listVideoSuggestions,
+  updateVideoSuggestionStatus,
+} from "@/lib/db/video-suggestions";
 import { redeemItem } from "@/lib/db/redemptions";
 import { getViewerDashboard, getViewerBalanceFromChatCommand } from "@/lib/db/viewers";
 import { GOOGLE_RISC_EVENT_TYPES } from "@/lib/google/risc";

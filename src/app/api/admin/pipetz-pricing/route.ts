@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { z } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { getPipetzPricing, updatePipetzPricing } from "@/lib/db/repository";
+import { getPipetzPricing, updatePipetzPricing } from "@/lib/db/pipetz-pricing";
 
 const pricingSchema = z.object({
   gameSuggestionCost: z.number().int().min(1).max(1_000_000),

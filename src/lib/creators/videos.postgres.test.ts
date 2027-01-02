@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({ db: vi.fn() }));
 vi.mock("@/lib/db/client", () => ({ getDb: state.db }));
 vi.mock("@/lib/env", () => ({ isDemoMode: false, env: {}, adminEmails: new Set() }));
 import * as schema from "@/lib/db/schema";
-import { listVideoSuggestions } from "@/lib/db/repository";
+import { listVideoSuggestions } from "@/lib/db/video-suggestions";
 import { CommunityVideoAccessError, CommunityVideoConflictError, createCommunityVideo, listCommunityVideos,
   listOwnedCommunityVideos, updateCommunityVideoStatus, voteCommunityVideo } from "./videos.server";
 const url = process.env.MODULE_TEST_DATABASE_URL;

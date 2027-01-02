@@ -64,7 +64,31 @@ vi.mock("@/lib/db/viewers", async (original) =>
     ]),
   ),
 );
+vi.mock("@/lib/db/game-suggestions", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
+vi.mock("@/lib/db/pipetz-pricing", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
 vi.mock("@/lib/db/repository", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
+vi.mock("@/lib/db/video-suggestions", async (original) =>
   Object.fromEntries(
     Object.entries(await original<object>()).map(([key, value]) => [
       key,

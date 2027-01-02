@@ -13,7 +13,7 @@ import { GET as SEARCH } from "./search/route";
 import { DELETE, POST as VOTE } from "./[id]/vote/route";
 import { GET as OWNER_GET, PATCH as OWNER_PATCH } from "@/app/api/me/creator-area/[id]/games/route";
 import { createCreatorArea } from "@/lib/creators/service";
-import { listGameSuggestions } from "@/lib/db/repository";
+import { listGameSuggestions } from "@/lib/db/game-suggestions";
 import { getViewerPoints } from "@/lib/db/viewers";
 import { listCommunityGames } from "@/lib/creators/games.server";
 import type { CommunityGame } from "@/lib/creators/games";

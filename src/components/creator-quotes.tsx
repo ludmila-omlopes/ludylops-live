@@ -9,7 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getPipetzPricing, listQuotes } from "@/lib/db/repository";
+import { listQuotes } from "@/lib/db/repository";
+import { getPipetzPricing } from "@/lib/db/pipetz-pricing";
 import { getViewerDashboard } from "@/lib/db/viewers";
 import { cn, formatDateTime, formatPipetz } from "@/lib/utils";
 

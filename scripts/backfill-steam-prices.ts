@@ -66,7 +66,7 @@ async function main() {
   }
 
   const { force, limit } = parseArgs();
-  const { syncSteamGameSuggestionPrices } = await import("../src/lib/db/repository");
+  const { syncSteamGameSuggestionPrices } = await import("../src/lib/db/game-suggestions");
   const result = await syncSteamGameSuggestionPrices({ force, limit });
 
   console.info("Steam price backfill complete.", result);
