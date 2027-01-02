@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getPublicAuthHealth } from "@/lib/auth/public-health";
-import { getBridgeStatus } from "@/lib/db/repository";
+import { getBridgeStatus } from "@/lib/db/redemptions";
 import { isDemoMode } from "@/lib/env";
 import { buildPublicHealthSnapshot } from "@/lib/health/public";
 

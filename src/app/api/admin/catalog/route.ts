@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { createCatalogItemFromInput, getCatalog } from "@/lib/db/repository";
+import { createCatalogItemFromInput, getCatalog } from "@/lib/db/catalog";
 import { catalogItemSchema } from "@/lib/streamerbot/schemas";
 
 export async function GET(request: Request) {

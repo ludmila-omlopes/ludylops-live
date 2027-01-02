@@ -13,7 +13,7 @@ vi.mock("@/lib/env", () => ({
 }));
 
 import { pointLedger, redemptions, viewerBalances } from "@/lib/db/schema";
-import { bridgeClaim, bridgeComplete, bridgeFail } from "@/lib/db/repository";
+import { bridgeClaim, bridgeComplete, bridgeFail } from "@/lib/db/redemptions";
 import type { RedemptionRecord } from "@/lib/types";
 
 function redemption(overrides: Partial<RedemptionRecord> = {}): RedemptionRecord {
@@ -250,7 +250,7 @@ describe("demo bridge transitions", () => {
       env: {},
     }));
 
-    const { bridgeFail: demoBridgeFail } = await import("@/lib/db/repository");
+    const { bridgeFail: demoBridgeFail } = await import("@/lib/db/redemptions");
 
     const first = await demoBridgeFail("red_2", "Timed out");
     const storeAfterFirst = (globalThis as typeof globalThis & {
@@ -290,10 +290,7 @@ describe("demo bridge transitions", () => {
       env: {},
     }));
 
-    const {
-      bridgeComplete: demoBridgeComplete,
-      bridgeFail: demoBridgeFail,
-    } = await import("@/lib/db/repository");
+    const { bridgeComplete: demoBridgeComplete, bridgeFail: demoBridgeFail } = await import("@/lib/db/redemptions");
 
     await demoBridgeFail("red_2", "Timed out");
     await expect(demoBridgeComplete("red_2")).resolves.toBeNull();

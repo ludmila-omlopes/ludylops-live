@@ -32,7 +32,23 @@ vi.mock("@/lib/db/bets", async (original) =>
     ]),
   ),
 );
+vi.mock("@/lib/db/catalog", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
 vi.mock("@/lib/db/google-accounts", async (original) =>
+  Object.fromEntries(
+    Object.entries(await original<object>()).map(([key, value]) => [
+      key,
+      typeof value === "function" ? state.domain : value,
+    ]),
+  ),
+);
+vi.mock("@/lib/db/redemptions", async (original) =>
   Object.fromEntries(
     Object.entries(await original<object>()).map(([key, value]) => [
       key,

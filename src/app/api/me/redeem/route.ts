@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireLinkedApiSession } from "@/lib/api";
-import { redeemItem } from "@/lib/db/repository";
+import { redeemItem } from "@/lib/db/redemptions";
 import { redeemSchema } from "@/lib/streamerbot/schemas";
 
 export async function POST(request: Request) {

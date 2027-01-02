@@ -115,7 +115,6 @@ import {
   listStreamerbotCounters,
   listAdminStreamerbotCounters,
   listQuotes,
-  redeemItem,
   runQuoteCommandFromChat,
   runDeathCounterCommand,
   runStreamerbotCounterCommand,
@@ -128,6 +127,7 @@ import {
   updateProductRecommendationStatus,
   updateVideoSuggestionStatus,
 } from "@/lib/db/repository";
+import { redeemItem } from "@/lib/db/redemptions";
 import { getViewerDashboard, getViewerBalanceFromChatCommand } from "@/lib/db/viewers";
 import { GOOGLE_RISC_EVENT_TYPES } from "@/lib/google/risc";
 

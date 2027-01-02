@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { getCatalog, upsertCatalogItem } from "@/lib/db/repository";
+import { getCatalog, upsertCatalogItem } from "@/lib/db/catalog";
 import { catalogItemSchema } from "@/lib/streamerbot/schemas";
 import { slugify } from "@/lib/utils";
 

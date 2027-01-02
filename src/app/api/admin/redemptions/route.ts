@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, ok, requireAdminApiSession } from "@/lib/api";
-import { listAdminRedemptions } from "@/lib/db/repository";
+import { listAdminRedemptions } from "@/lib/db/redemptions";
 
 export async function GET(request: Request) {
   const moduleDenial = await guardModuleRequest(request, ["redemptions"]);
