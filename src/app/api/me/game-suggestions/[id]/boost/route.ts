@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireLinkedApiSession } from "@/lib/api";
-import { boostGameSuggestion } from "@/lib/db/repository";
+import { boostGameSuggestion } from "@/lib/db/game-suggestions";
 import {
   boostGameSuggestionSchema,
   formatGameSuggestionSchemaError,

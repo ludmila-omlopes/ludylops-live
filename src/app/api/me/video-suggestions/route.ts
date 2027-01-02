@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireLinkedApiSession } from "@/lib/api";
-import { createVideoSuggestion } from "@/lib/db/repository";
+import { createVideoSuggestion } from "@/lib/db/video-suggestions";
 import {
   createVideoSuggestionSchema,
   formatVideoSuggestionSchemaError,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getPipetzPricing, runQuoteCommandFromChat } from "@/lib/db/repository";
+import { runQuoteCommandFromChat } from "@/lib/db/repository";
+import { getPipetzPricing } from "@/lib/db/pipetz-pricing";
 import { streamerbotQuoteCommandSchema } from "@/lib/streamerbot/schemas";
 import { authenticateStreamerbotRequest, authorizeStreamerbotOperation } from "@/lib/streamerbot/authenticate";
 import { streamerbotQuoteModuleIsEnabled } from "@/lib/streamerbot/credentials";

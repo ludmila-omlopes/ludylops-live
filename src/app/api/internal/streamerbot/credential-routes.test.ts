@@ -18,8 +18,9 @@ vi.mock("@/lib/db/viewers", () => ({ getViewerBalanceFromChatCommand: state.effe
 vi.mock("@/lib/db/repository", () => ({
   ingestStreamerbotEvent: state.effect,
   runStreamerbotCounterCommand: state.effect, runDeathCounterCommand: state.effect,
-  runQuoteCommandFromChat: state.effect, getPipetzPricing: state.effect,
+  runQuoteCommandFromChat: state.effect,
 }));
+vi.mock("@/lib/db/pipetz-pricing", () => ({ getPipetzPricing: state.effect }));
 vi.mock("@/lib/wheel", () => ({ triggerWheelSpin: state.effect }));
 import { POST as events } from "./events/route";
 import { POST as link } from "./link/route";

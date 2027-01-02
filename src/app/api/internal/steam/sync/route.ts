@@ -2,7 +2,7 @@ import { guardVerifiedModules } from "@/lib/creators/module-access";
 import { defaultCreatorContext } from "@/lib/creators/context";
 import { env } from "@/lib/env";
 import { fail, ok } from "@/lib/api";
-import { syncSteamGameSuggestionPrices } from "@/lib/db/repository";
+import { syncSteamGameSuggestionPrices } from "@/lib/db/game-suggestions";
 import { timingSafeStringEqual } from "@/lib/secure-compare";
 import { reportError } from "@/lib/observability/report-error";
 

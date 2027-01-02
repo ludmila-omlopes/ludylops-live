@@ -21,11 +21,11 @@ import {
 import {
   listGameSuggestions,
   listAdminGameSuggestions,
-  listVideoSuggestions,
   updateGameSuggestionStatus,
   updateGameSuggestionBoostSettings,
   getGameSuggestionBoostSettings,
-} from "./repository";
+} from "./game-suggestions";
+import { listVideoSuggestions } from "./video-suggestions";
 import { getLeaderboard } from "./viewers";
 import { DEFAULT_CREATOR_ID } from "@/lib/creators/defaults";
 

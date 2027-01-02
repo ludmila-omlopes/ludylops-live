@@ -26,16 +26,15 @@ import { getCreatorAreaAccessSettings } from "@/lib/creators/access";
 import { listAdminBets } from "@/lib/db/bets";
 import { listAdminViewerDirectory } from "@/lib/db/google-accounts";
 import {
-  getGameSuggestionBoostSettings,
   getObsOverlayAdminStatus,
-  getPipetzPricing,
-  listAdminGameSuggestions,
-  listAdminVideoSuggestions,
   listAdminProductRecommendations,
   listAdminCreatorSuggestions,
   listAdminLiveLikeGoals,
   listAdminStreamerbotCounters,
 } from "@/lib/db/repository";
+import { getGameSuggestionBoostSettings, listAdminGameSuggestions } from "@/lib/db/game-suggestions";
+import { getPipetzPricing } from "@/lib/db/pipetz-pricing";
+import { listAdminVideoSuggestions } from "@/lib/db/video-suggestions";
 import { getCatalog } from "@/lib/db/catalog";
 import { getBridgeStatus, listAdminRedemptions } from "@/lib/db/redemptions";
 import { getLeaderboard } from "@/lib/db/viewers";

@@ -2,7 +2,7 @@ import { guardModuleRequest } from '@/lib/creators/module-access';
 import { ZodError } from "zod";
 
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { updateVideoSuggestionStatus } from "@/lib/db/repository";
+import { updateVideoSuggestionStatus } from "@/lib/db/video-suggestions";
 import {
   formatVideoSuggestionSchemaError,
   updateVideoSuggestionStatusSchema,

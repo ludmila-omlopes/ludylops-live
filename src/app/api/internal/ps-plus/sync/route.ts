@@ -1,6 +1,6 @@
 import { env } from "@/lib/env";
 import { fail, ok } from "@/lib/api";
-import { syncPsPlusDeluxeCatalog } from "@/lib/db/repository";
+import { syncPsPlusDeluxeCatalog } from "@/lib/db/game-suggestions";
 import { timingSafeStringEqual } from "@/lib/secure-compare";
 import { reportError } from "@/lib/observability/report-error";
 
