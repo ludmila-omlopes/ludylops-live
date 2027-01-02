@@ -1,7 +1,7 @@
 import { guardVerifiedModules } from "@/lib/creators/module-access";
 import { defaultCreatorContext } from "@/lib/creators/context";
 import { fail, ok } from "@/lib/api";
-import { bridgePull } from "@/lib/db/repository";
+import { bridgePull } from "@/lib/db/redemptions";
 import { env } from "@/lib/env";
 import { verifySignedRequest } from "@/lib/streamerbot/security";
 

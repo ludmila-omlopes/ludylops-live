@@ -11,7 +11,8 @@ import * as schema from "@/lib/db/schema";
 import { listCreatorCatalog, listCreatorRedemptions, saveCreatorCatalog, purchaseCreatorItem, dispatchCreatorRedemptions, getCreatorOperations, recoverCreatorRedemption } from "./redemptions.server";
 import { mutateCreatorEconomy, readCreatorEconomy } from "./economy";
 import { mergeCreatorEconomies } from "./economy-identity";
-import { bridgePull, bridgeClaim, bridgeComplete, bridgeFail, getCatalog, listAdminRedemptions } from "@/lib/db/repository";
+import { getCatalog } from "@/lib/db/catalog";
+import { bridgePull, bridgeClaim, bridgeComplete, bridgeFail, listAdminRedemptions } from "@/lib/db/redemptions";
 
 const url = process.env.MODULE_TEST_DATABASE_URL;
 describe.skipIf(!url)("creator redemptions on PostgreSQL", () => {

@@ -13,7 +13,7 @@ vi.mock("@/lib/env", () => ({
 }));
 
 import { catalogItems, pointLedger, redemptions, users, viewerBalances } from "@/lib/db/schema";
-import { redeemItem } from "@/lib/db/repository";
+import { redeemItem } from "@/lib/db/redemptions";
 import type { CatalogItemRecord } from "@/lib/types";
 
 const viewerRow = {

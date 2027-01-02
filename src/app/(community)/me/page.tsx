@@ -7,7 +7,7 @@ import { RedemptionGrid } from "@/components/redemption-grid";
 import { ViewerChannelListCard } from "@/components/viewer-channel-list-card";
 import { ViewerLinkCard } from "@/components/viewer-link-card";
 import { listViewerChannelsForGoogleAccount } from "@/lib/db/google-accounts";
-import { getCatalog } from "@/lib/db/repository";
+import { getCatalog } from "@/lib/db/catalog";
 import { getViewerDashboard } from "@/lib/db/viewers";
 import { requireSession } from "@/lib/auth/session";
 

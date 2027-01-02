@@ -1,7 +1,7 @@
 import { guardVerifiedModules } from "@/lib/creators/module-access";
 import { defaultCreatorContext } from "@/lib/creators/context";
 import { fail, ok } from "@/lib/api";
-import { bridgeHeartbeat } from "@/lib/db/repository";
+import { bridgeHeartbeat } from "@/lib/db/redemptions";
 import { env } from "@/lib/env";
 import { bridgeHeartbeatSchema } from "@/lib/streamerbot/schemas";
 import { verifySignedRequest } from "@/lib/streamerbot/security";

@@ -1,6 +1,6 @@
 import { guardModuleRequest } from '@/lib/creators/module-access';
 import { fail, isTrustedAppMutationRequest, ok, requireAdminApiSession } from "@/lib/api";
-import { bridgeComplete, bridgeFail } from "@/lib/db/repository";
+import { bridgeComplete, bridgeFail } from "@/lib/db/redemptions";
 
 export async function PATCH(
   request: Request,

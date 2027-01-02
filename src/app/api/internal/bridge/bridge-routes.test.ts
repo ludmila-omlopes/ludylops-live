@@ -20,7 +20,7 @@ vi.mock("@/lib/env", () => ({
   adminEmails: new Set<string>(),
 }));
 
-vi.mock("@/lib/db/repository", () => ({
+vi.mock("@/lib/db/redemptions", () => ({
   bridgeHeartbeat: bridgeHeartbeatMock,
   bridgePull: bridgePullMock,
   bridgeClaim: bridgeClaimMock,

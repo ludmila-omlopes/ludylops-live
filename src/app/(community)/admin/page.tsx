@@ -26,8 +26,6 @@ import { getCreatorAreaAccessSettings } from "@/lib/creators/access";
 import { listAdminBets } from "@/lib/db/bets";
 import { listAdminViewerDirectory } from "@/lib/db/google-accounts";
 import {
-  getBridgeStatus,
-  getCatalog,
   getGameSuggestionBoostSettings,
   getObsOverlayAdminStatus,
   getPipetzPricing,
@@ -36,9 +34,10 @@ import {
   listAdminProductRecommendations,
   listAdminCreatorSuggestions,
   listAdminLiveLikeGoals,
-  listAdminRedemptions,
   listAdminStreamerbotCounters,
 } from "@/lib/db/repository";
+import { getCatalog } from "@/lib/db/catalog";
+import { getBridgeStatus, listAdminRedemptions } from "@/lib/db/redemptions";
 import { getLeaderboard } from "@/lib/db/viewers";
 import { getStreamerbotLivestreamStatus } from "@/lib/streamerbot/live-status";
 import { listStreamerbotScripts } from "@/lib/streamerbot/scripts.server";
